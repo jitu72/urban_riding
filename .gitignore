@@ -1,0 +1,6 @@
+.godot/
+*.tmp
+*.log
+dist/
+artifacts/screenshots/*.tmp
+
