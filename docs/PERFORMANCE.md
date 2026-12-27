@@ -1,8 +1,8 @@
 # Performance Notes
 
-## Local reference run
+## Previous local reference run
 
-The current rendering baseline was measured on the AMD Radeon integrated GPU
+The earlier rendering baseline was measured on the AMD Radeon integrated GPU
 in the development environment using Godot 4.7.2 and Mesa 26.3.2 with the GL
 Compatibility renderer. The game ran at 1600x900.
 
@@ -26,10 +26,28 @@ This is one local sample and appears limited by the display's 60 Hz refresh.
 Repeat the benchmark across multiple runs and representative city districts
 before drawing broader conclusions.
 
+## Current gameplay-fix run
+
+After adding road-excluded vegetation, grouped trunk colliders, and the vehicle
+physics fixes, a fresh 1600x900 capture on the same display reported:
+
+| Measure | Previous sample | Current sample |
+| --- | ---: | ---: |
+| Average frame rate | 59.7 FPS | 58.7 FPS |
+| 95th-percentile frame time | 16.67 ms | 16.67 ms |
+| Draw calls | 290 | 284 |
+| Physics processing | 1.16 ms | 1.15 ms |
+
+These are two single-run, 60 Hz-limited observations. They show no measurable
+physics-cost increase in this capture; they do not establish performance across
+districts, longer sessions, or other hardware.
+
 ## Optimization changes
 
 - Road segments, lane markings, streetlights, signs, and vegetation use
   instanced rendering where practical.
+- Tree trunk collision shapes are grouped under static chunk bodies rather
+  than represented as full mesh collisions.
 - Shadow casting is disabled on small instanced road details and decorative
   props; buildings and the main sun retain shadows.
 - Capture mode starts at a fixed downtown position to make visual and

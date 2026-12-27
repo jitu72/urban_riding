@@ -1,0 +1,29 @@
+# Changelog
+
+## 0.1.1 — Critical gameplay fixes
+
+- Prevented generated vegetation from intersecting road corridors and key
+  reserved areas using final-position checks against indexed road geometry.
+- Added chunk-grouped static trunk collision and collision for selected solid
+  roadside props.
+- Added an automatic forward/reverse transmission with brake-before-shift,
+  reverse speed limiting, reverse lights, HUD gear, and camera behavior.
+- Tuned raycast suspension using sprung mass, natural frequency, and damping;
+  added bounded anti-roll and force limits.
+- Added F7 physics visualization, expanded driving telemetry, and regression
+  coverage for world placement, reversing, suspension, bumps, and tree impacts.
+- Captured rendered road, reverse, settled, and tree-impact gameplay evidence.
+
+## 0.1.0 — Development build
+
+- Created the initial playable Port Aster driving slice and original ASTER C100.
+- Added procedural roads, districts, landmarks, buildings, city furniture,
+  camera modes, HUD/minimap, day/night and weather controls, basic settings,
+  and profile persistence.
+- Added a headless integration smoke test and graphical gameplay capture mode.
+- Added project context, development history, and reference/test notes.
+- Added a deterministic downtown capture spawn, reduced small-prop shadow cost,
+  and tightened the default chase-camera distance.
+
+This is an early prototype; the remaining systems and visual polish are tracked
+in `PROJECT_CONTEXT.md`.
