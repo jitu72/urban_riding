@@ -37,10 +37,14 @@ godot --path . -- --start-driving
 ```sh
 godot --headless --path . --editor --quit
 godot --headless --path . --script res://tests/driving_smoke_test.gd
+godot --path . --script res://tests/vehicle_regression_test.gd
+godot --path . --script res://tests/road_ramp_stability_test.gd
+godot --path . --script res://tests/vehicle_cockpit_capture.gd
 ```
 
-Run a deterministic gameplay capture and short performance sample on a
-graphical desktop:
+The ramp and cockpit checks require graphical rendering. The cockpit test
+writes captures to `artifacts/screenshots/vehicle_overhaul/`. For a
+deterministic downtown capture and short performance sample, use:
 
 ```sh
 godot --path . -- --start-driving --drive-test --capture

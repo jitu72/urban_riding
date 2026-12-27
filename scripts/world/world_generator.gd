@@ -271,7 +271,7 @@ func _add_road(start: Vector3, finish: Vector3, width: float, road_name: String)
 	var yaw := atan2(direction.x, direction.z)
 	var pitch := -atan2(finish.y - start.y, horizontal_length)
 	_create_road_visual(start, finish, width, yaw, pitch, road_name)
-	_create_road_collision(midpoint, width, horizontal_length, yaw, pitch, road_name)
+	_create_road_collision(midpoint, width, start.distance_to(finish), yaw, pitch, road_name)
 	var route := PackedVector3Array([start, finish])
 	road_graph.append(route)
 	road_segments.append({

@@ -35,6 +35,11 @@ var headlights_enabled := true
 var indicators := 0
 var transmission_state := TransmissionState.FORWARD
 var suspension_compressions := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var suspension_forces := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var suspension_spring_forces := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var suspension_damping_forces := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var suspension_normals := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+var suspension_surface_names := PackedStringArray(["", "", "", ""])
 var suspension_contact_points := PackedVector3Array()
 var suspension_contacts := PackedByteArray([0, 0, 0, 0])
 var grounded_wheel_count := 0
@@ -49,6 +54,7 @@ var _applied_handbrake_force := 0.0
 var _transmission_drive_input := 0.0
 var _transmission_drive_direction := 0.0
 var _pending_reset := false
+var _physics_diagnostics_enabled := false
 var _physics_debug_enabled := false
 var _physics_debug_mesh: ImmediateMesh
 var _physics_debug_instance: MeshInstance3D
@@ -129,6 +135,7 @@ func _physics_process(delta: float) -> void:
 		var speed := absf(signed_speed) * 3.6
 		var rpm := 850.0 + minf(speed * 43.0, 6500.0)
 		var gear := "R" if transmission_state == TransmissionState.REVERSE else ("1" if speed < 35.0 else ("2" if speed < 75.0 else ("3" if speed < 125.0 else "4")))
+		_visuals.update_instruments(signed_speed * 3.6, rpm, gear)
 		telemetry_changed.emit(speed, rpm, gear)
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -172,6 +179,12 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	wheel_normals.resize(_wheel_positions.size())
 	wheel_grounded.resize(_wheel_positions.size())
 	suspension_contacts.fill(0)
+	suspension_forces.fill(0.0)
+	suspension_spring_forces.fill(0.0)
+	suspension_damping_forces.fill(0.0)
+	suspension_normals.fill(Vector3.ZERO)
+	if _physics_diagnostics_enabled:
+		suspension_surface_names.fill("")
 	var maximum_suspension_force := (mass_kg / float(_wheel_positions.size())) * GRAVITY_MPS2 * 3.0
 	for index in range(_wheel_positions.size()):
 		var local_anchor := _wheel_positions[index]
@@ -196,9 +209,18 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		suspension_contacts[index] = 1
 		suspension_contact_points[index] = state.transform.affine_inverse() * hit_position
 		var contact_offset := hit_position - state.transform.origin
-		var point_velocity := state.get_velocity_at_local_position(state.transform.basis.inverse() * contact_offset)
-		var suspension_load := compression * _suspension_stiffness - point_velocity.dot(normal) * _suspension_damping
+		var point_velocity := state.get_velocity_at_local_position(contact_offset)
+		var spring_force := compression * _suspension_stiffness
+		var damping_force := -point_velocity.dot(normal) * _suspension_damping
+		var suspension_load := spring_force + damping_force
 		suspension_load = clampf(suspension_load, 0.0, maximum_suspension_force)
+		suspension_spring_forces[index] = spring_force
+		suspension_damping_forces[index] = damping_force
+		suspension_forces[index] = suspension_load
+		suspension_normals[index] = normal
+		if _physics_diagnostics_enabled:
+			var collider := hit["collider"] as Node3D
+			suspension_surface_names[index] = str(collider.name) if is_instance_valid(collider) else "unknown"
 		state.apply_force(normal * suspension_load, contact_offset)
 		wheel_offsets[index] = contact_offset
 		wheel_normals[index] = normal
@@ -357,6 +379,9 @@ func set_debug_visualization(enabled: bool) -> void:
 		add_child(_physics_debug_instance)
 	if is_instance_valid(_physics_debug_instance):
 		_physics_debug_instance.visible = enabled
+
+func set_physics_diagnostics_enabled(enabled: bool) -> void:
+	_physics_diagnostics_enabled = enabled
 
 func _update_physics_debug_mesh() -> void:
 	_physics_debug_mesh.surface_clear()

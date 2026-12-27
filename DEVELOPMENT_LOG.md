@@ -1,5 +1,37 @@
 # urban_riding Development Log
 
+## 2026-12-28 — Suspension damping and cockpit overhaul
+
+- Traced the remaining ramp bounce to a coordinate-space mismatch: the
+  suspension damper converted its contact offset to body-local coordinates
+  before calling Godot's `get_velocity_at_local_position()`, whose documented
+  argument is a global-space offset from the body origin. Passing the global
+  contact offset directly corrected damper direction and wheel-load balance.
+- Re-ran the same 60 km/h Port Aster Link trace. Road-relative height-error
+  range fell from 0.3398 m to 0.0248 m, peak angular speed from 2.006 to
+  0.217 rad/s, and all four wheel rays remained grounded. The stationary
+  ramp-settle trace fell from 0.3332 m to 0.0052 m height-error range.
+- Corrected pitched-road collision length to use the segment's full 3D length,
+  matching the visual road surface instead of shortening the box when rotated.
+- Made the windshield and cabin glass translucent, added a driver-eye anchor,
+  steering wheel/column and live speed/RPM/gear displays, moved the cockpit
+  camera to the eye marker, enabled cockpit mouse-look and reverse-facing view,
+  separated chase-camera distances, and used interpolated vehicle transforms
+  for camera follow.
+- Captured and inspected rendered 1600x900 stationary-cockpit, driving,
+  exterior-driving, and reversing-cockpit images in
+  `artifacts/screenshots/vehicle_overhaul/`.
+- Validation passed: 30-second vehicle settle, reverse/HUD/lights/camera and
+  uphill reverse, bump/cornering, four-seed vegetation, 10-100 km/h tree
+  impacts, ramp stability, cockpit transparency/instrument checks, scene
+  parsing, and driving smoke tests.
+- Latest single warmed-up integrated-GPU sample: 58.5 FPS average, 16.67 ms
+  p95, 296 draw calls, 1.24 ms physics. The earlier sample was 58.7 FPS,
+  16.67 ms p95, 284 draw calls, and 1.15 ms physics; repeat runs and more
+  districts are needed to separate noise from the added cockpit geometry.
+- Remaining: validate the entire road network and additional vehicles, and
+  continue improving the low-poly city and cockpit detail.
+
 ## 2026-12-28 — Critical driving and environment fixes
 
 - Corrected vegetation placement to test the final seeded positions against a

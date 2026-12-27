@@ -53,6 +53,15 @@ districts, longer sessions, or other hardware.
 - Capture mode starts at a fixed downtown position to make visual and
   performance comparisons repeatable.
 
+## Suspension and cockpit follow-up
+
+A 1600x900 GL Compatibility capture after the suspension damping coordinate
+fix and added cockpit geometry measured 58.5 FPS average, 16.67 ms p95 frame
+time, 296 draw calls, and 1.24 ms physics. The immediately prior sample measured
+58.7 FPS, 16.67 ms p95, 284 draw calls, and 1.15 ms physics. This is a single
+comparison; the 12-call and 0.09 ms differences are small but should be
+rechecked over repeated runs and cockpit/third-person views.
+
 A trial increasing downtown building density caused a large frame-time
 regression in a side-street capture and was reverted. Dense-building
 optimization remains open; do not reapply the trial without repeatable

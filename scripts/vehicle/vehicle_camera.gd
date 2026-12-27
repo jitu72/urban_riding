@@ -6,7 +6,7 @@ class_name VehicleCamera
 var camera_mode := 0
 var camera_shake := true
 var sensitivity := 0.12
-var distance := 6.2
+var distance := 10.0
 var _yaw := 0.0
 var _pitch := -8.0
 var _look_back_timer := 0.0
@@ -34,9 +34,10 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(follow_target):
 		return
 	_look_back_timer = maxf(0.0, _look_back_timer - delta)
-	var forward := -follow_target.global_transform.basis.z
+	var follow_transform := follow_target.get_global_transform_interpolated()
+	var forward := -follow_transform.basis.z
 	var vehicle_yaw := atan2(-forward.x, -forward.z)
-	var signed_speed := follow_target.linear_velocity.dot(forward)
+	var signed_speed := follow_target.linear_velocity.dot(-follow_target.global_transform.basis.z)
 	if signed_speed < -1.7:
 		_reverse_camera = true
 	elif signed_speed > 1.7:
@@ -45,7 +46,7 @@ func _process(delta: float) -> void:
 		var yaw_target := vehicle_yaw + _yaw + (PI if _reverse_camera else 0.0)
 		var pitch_target := deg_to_rad(_pitch)
 		var orbit_basis := Basis(Vector3.UP, yaw_target) * Basis(Vector3.RIGHT, pitch_target)
-		var target_position := follow_target.global_position + Vector3.UP * 1.40
+		var target_position := follow_transform.origin + Vector3.UP * 1.40
 		var longitudinal_acceleration := (signed_speed - _last_forward_speed) / maxf(delta, 0.0001)
 		var shake_amount := clampf(absf(longitudinal_acceleration) * 0.0014, 0.0, 0.035) if camera_shake else 0.0
 		var shake_clock := float(Time.get_ticks_msec()) * 0.019
@@ -62,13 +63,17 @@ func _process(delta: float) -> void:
 		_spring_arm.spring_length = 6.4 if camera_mode == 0 else distance
 		_camera.fov = lerpf(68.0, 78.0, clampf(follow_target.linear_velocity.length() / 48.0, 0.0, 1.0))
 	elif camera_mode == 2:
-		global_position = follow_target.global_position + follow_target.global_transform.basis * Vector3(0.0, 0.95, -0.45)
+		global_position = follow_transform * Vector3(0.0, 0.95, -0.45)
 		look_at(global_position + forward * 30.0, Vector3.UP)
 		_spring_arm.spring_length = 0.0
 		_camera.fov = 72.0
 	else:
-		global_position = follow_target.global_position + follow_target.global_transform.basis * Vector3(0.0, 0.95, 0.20)
-		look_at(global_position + forward * 30.0, Vector3.UP)
+		var eye_anchor := follow_target.get_node_or_null("VehicleVisuals/DriverEye") as Marker3D
+		var eye_offset := eye_anchor.position if is_instance_valid(eye_anchor) else Vector3(0.0, 1.05, 0.18)
+		global_position = follow_transform * eye_offset
+		var cockpit_basis := follow_transform.basis * Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, deg_to_rad(_pitch + 5.0))
+		var cockpit_direction := -forward if _reverse_camera else -cockpit_basis.z
+		look_at(global_position + cockpit_direction * 30.0, Vector3.UP)
 		_spring_arm.spring_length = 0.0
 		_camera.fov = 76.0
 	if _look_back_timer > 0.0:
@@ -76,7 +81,7 @@ func _process(delta: float) -> void:
 	_last_forward_speed = signed_speed
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and camera_mode <= 1:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and camera_mode in [0, 1, 3]:
 		_yaw -= event.relative.x * sensitivity * 0.003
 		_pitch = clampf(_pitch - event.relative.y * sensitivity * 0.12, -30.0, 5.0)
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2 — Suspension and cockpit refinement
+
+- Fixed suspension damping velocity sampling on rotated/slope surfaces,
+  eliminating the reproduced ramp-induced wheel-contact loss and oscillation.
+- Matched pitched-road collision length to the complete 3D road segment.
+- Added translucent cabin glass, a driver-eye anchor, steering controls and
+  live cockpit speed/RPM/gear displays.
+- Improved cockpit look input, reverse-facing view, chase-camera separation,
+  and interpolated camera following.
+- Added ramp-stability and rendered cockpit/gameplay regression captures.
+
 ## 0.1.1 — Critical gameplay fixes
 
 - Prevented generated vegetation from intersecting road corridors and key

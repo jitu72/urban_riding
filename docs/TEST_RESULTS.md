@@ -20,6 +20,14 @@ godot --headless --path . --script res://tests/vehicle_regression_test.gd
 PASS: 30-second stationary settling; final height range 0.000 m, peak vertical speed 0.000 m/s
 PASS: reverse, braking before direction changes, reverse uphill, HUD/lights/camera/speed limit, and reset
 PASS: controlled bump and acceleration/braking/cornering; peak height 0.82 m, peak vertical speed 0.38 m/s
+
+godot --path . --script res://tests/road_ramp_stability_test.gd
+PASS: 60 km/h Port Aster Link trace; 0.0248 m road-relative height-error range,
+      0.2167 rad/s peak angular speed, and 4/4 minimum grounded wheels
+
+godot --path . --script res://tests/vehicle_cockpit_capture.gd
+PASS: translucent windshield, driver-eye anchor, steering wheel and live
+      instruments, cockpit reverse camera; four rendered 1600x900 captures
 ```
 
 The smoke test also toggles F7 physics visualization and verifies that road,
@@ -29,31 +37,55 @@ Transmission tests verify signed speed relative to vehicle forward, braking
 before switching direction, the R HUD/lights/camera state, reverse speed
 limiting, reset, and reverse progress uphill on Port Aster Link.
 
+The full rendered diagnostic profile remained settled on flat roads through
+acceleration, braking, reverse, and isolated gentle left/right turns. Actual
+speed peaks were 19.4 km/h for the 20 target, 58.0 km/h for the 60 target, and
+102.4 km/h during a 14-second 120 km/h target phase; the 120 target was not
+reached in that interval.
+
 ## Root causes and fixes
 
 | Bug | Root cause | Implemented fix and regression |
 | --- | --- | --- |
 | Trees on roads | Placement checked the unjittered grid candidate instead of the final planted position and did not use the generated road-segment geometry. | `scripts/world/world_generator.gd` now indexes actual road segments spatially and validates final 3D positions against road widths, clearance margins, roundabouts, buildings, props, parked vehicles, and spawn areas. `world_vegetation_test.gd` verifies four seeds, deterministic regeneration, and zero violations. |
 | No reverse | Reverse input only acted as service braking; there was no reverse gear or signed-drive state. | `scripts/vehicle/vehicle_controller.gd` now has explicit forward/reverse and brake-before-shift states with signed longitudinal speed and a reverse cap. `vehicle_visuals.gd` and `hud.gd` expose reverse lamps and R; `vehicle_regression_test.gd` covers direction changes, uphill reverse, lamps, HUD, camera, speed, and reset. |
-| Bouncing | The custom raycast suspension added a static quarter-weight preload on top of compression spring force, with fixed weak damping that did not match sprung mass. | Suspension stiffness and damping are derived from sprung mass, 1.8 Hz natural frequency, and a 0.82 damping ratio; force/travel and anti-roll are bounded. The vehicle regression covers a 30-second settle, controlled bump, acceleration, braking, and cornering. |
+| Bouncing | The original preload issue had been corrected, but the damper still passed a body-local contact offset to Godot's `get_velocity_at_local_position()`, whose documented argument is an offset in global coordinates. On rotated/sloped roads this made damping velocities and wheel loads incorrect, causing contact loss and oscillation. | The damper now passes the global `contact_offset` directly. Pitched-road collision boxes also use full 3D segment length. A 60 km/h ramp regression checks road-relative height, angular velocity, and all four wheel contacts; the 30-second flat settle, bump, braking, and cornering checks remain. |
 | Vehicles pass through trees | Tree trunks were rendered through MultiMesh instances without any corresponding physics bodies. | Each rendered trunk now has a scaled cylinder in a static collision chunk. `tree_collision_test.gd` checks 10-100 km/h impacts; vegetation tests verify collider counts and chunk disable/restore. |
 
 Core files changed: `scripts/world/world_generator.gd`,
 `scripts/vehicle/vehicle_controller.gd`, `scripts/vehicle/vehicle_visuals.gd`,
-`scripts/core/main.gd`, `scripts/ui/hud.gd`, and `project.godot`. Regression
-coverage is in `tests/driving_smoke_test.gd`,
+`scripts/vehicle/vehicle_camera.gd`, `scripts/core/main.gd`,
+`scripts/ui/hud.gd`, and `project.godot`. Regression coverage is in
+`tests/driving_smoke_test.gd`,
 `tests/world_vegetation_test.gd`, `tests/tree_collision_test.gd`,
-`tests/vehicle_regression_test.gd`, and
+`tests/vehicle_regression_test.gd`, `tests/road_ramp_stability_test.gd`,
+`tests/vehicle_cockpit_capture.gd`, and
 `tests/capture_bugfix_screenshots.gd`. Project status, development history,
 changelog, performance measurements, and this results file record the fixes.
 
 The collision test checks the generated scaled trunk at four impact speeds.
 Chunk reload coverage toggles the grouped trunk shapes on and off; it is not a
 test of a streaming implementation, because real world streaming is not
-implemented. Suspension checks include a 30-second stationary settle and one
-controlled bump with acceleration, braking, and cornering. Road-seam continuity
-across every segment, every prop collision type, multiple vehicle models,
-settings/save failures, and export targets remain unverified.
+implemented. Suspension checks include a 30-second stationary settle, a
+controlled bump with acceleration/braking/cornering, and the elevated Port
+Aster Link at 60 km/h. The ramp regression's before/after traces show:
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Road-relative height-error range | 0.3398 m | 0.0248 m |
+| Peak angular speed | 2.006 rad/s | 0.217 rad/s |
+| Minimum grounded wheel rays | 1 | 4 |
+
+Road-seam continuity across every segment, every prop collision type, multiple
+vehicle models, settings/save failures, and export targets remain unverified.
+
+The cockpit uses alpha-blended cabin glass and a driver-eye marker. The
+dashboard instruments display live speed, gear, and RPM; mouse look works in
+cockpit mode, and reverse automatically faces behind the vehicle. Rendered
+captures are `artifacts/screenshots/vehicle_overhaul/01_cockpit_stationary.png`,
+`02_external_driving.png`, `03_cockpit_driving.png`, and
+`04_cockpit_reverse.png`. They were inspected at 1600x900 on the local GL
+Compatibility renderer.
 
 ## Graphical run
 
@@ -69,23 +101,27 @@ screenshots were captured and inspected:
   level road.
 - `artifacts/screenshots/urban_riding_tree_impact.png`: vehicle deflected by
   the visible tree trunk, with 2.22 m remaining trunk clearance.
+- `artifacts/screenshots/vehicle_overhaul/01_cockpit_stationary.png`,
+  `02_external_driving.png`, and `03_cockpit_driving.png`: translucent cockpit
+  and rendered driving views inspected after the camera/interior changes.
 
-One warmed-up downtown capture reported:
+The latest warmed-up downtown capture after the cockpit and physics changes
+reported:
 
 | Measure | Result |
 | --- | ---: |
-| Average frame rate | 58.7 FPS |
+| Average frame rate | 58.5 FPS |
 | 95th-percentile frame time | 16.67 ms |
-| Draw calls | 284 |
-| Physics processing | 1.15 ms |
+| Draw calls | 296 |
+| Physics processing | 1.24 ms |
 
 The frame sample contains the most recent 180 frames after a 600-frame scene
-warm-up. Against the previous single local sample (59.7 FPS, 290 draw calls,
-1.16 ms physics), this run shows no measurable physics-cost increase; the
-average frame-rate difference is within the 60 Hz refresh limit. These are
-single-run observations, not repeated benchmarks or guarantees for other GPUs
-or districts. The inspected images still show a sparse low-poly streetscape;
-they verify the gameplay fixes, not final art quality.
+warm-up. Against the immediately previous sample (58.7 FPS, 284 draw calls,
+1.15 ms physics), the latest run used 12 more draw calls and 0.09 ms more
+physics time; average frame rate remained within the 60 Hz refresh limit.
+These are single-run observations, not repeated benchmarks or guarantees for
+other GPUs or districts. The inspected images still show a sparse low-poly
+streetscape; they verify the gameplay fixes, not final art quality.
 
 ## Current capture command
 

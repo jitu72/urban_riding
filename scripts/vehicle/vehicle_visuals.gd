@@ -7,6 +7,10 @@ var _wheel_pivots: Array[Node3D] = []
 var _wheel_meshes: Array[MeshInstance3D] = []
 var _headlamps: Array[SpotLight3D] = []
 var _reverse_lights: Array[MeshInstance3D] = []
+var _steering_wheel: Node3D
+var _speed_display: Label3D
+var _rpm_display: Label3D
+var _driver_eye_anchor: Marker3D
 
 func _ready() -> void:
 	_build_model()
@@ -32,10 +36,18 @@ func update_wheels(steer: float, spin: float, _speed: float, _drifting: bool, su
 		_wheel_meshes[index].rotation.x = spin
 		if index < suspension_compressions.size():
 			_wheel_pivots[index].position.y = -0.12 - 0.34 + suspension_compressions[index]
+	if is_instance_valid(_steering_wheel):
+		_steering_wheel.rotation.z = -steer * 1.8
 
 func set_reverse_lights(enabled: bool) -> void:
 	for light in _reverse_lights:
 		light.visible = enabled
+
+func update_instruments(speed_kmh: float, rpm: float, gear: String) -> void:
+	if is_instance_valid(_speed_display):
+		_speed_display.text = "%03d" % roundi(absf(speed_kmh))
+	if is_instance_valid(_rpm_display):
+		_rpm_display.text = "%s  %04d RPM" % [gear, roundi(rpm)]
 
 func _build_model() -> void:
 	if get_child_count() > 0:
@@ -43,7 +55,8 @@ func _build_model() -> void:
 	var body_mat := _material(_paint, 0.37, 0.05, 0.0)
 	body_mat.vertex_color_use_as_albedo = true
 	var shadow_mat := _material(Color("10191f"), 0.78)
-	var glass_mat := _material(Color("18303b"), 0.24, 0.12)
+	var glass_mat := _material(Color(0.12, 0.30, 0.35, 0.18), 0.10, 0.14)
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var bright_glass := _material(Color("9ab8b8"), 0.23, 0.22, 0.16)
 	var trim_mat := _material(Color("a8b7b7"), 0.36, 0.48)
@@ -88,8 +101,13 @@ func _build_model() -> void:
 		_box("Exhaust tip", Vector3(side * 0.53, 0.17, 2.16), Vector3(0.15, 0.09, 0.20), trim_mat)
 		_box("Seat", Vector3(side * 0.36, 0.66, 0.18), Vector3(0.48, 0.34, 0.45), shadow_mat)
 		_box("Seat back", Vector3(side * 0.36, 0.95, 0.34), Vector3(0.48, 0.48, 0.15), shadow_mat)
-	_box("Dashboard", Vector3(0, 0.72, -0.69), Vector3(1.36, 0.18, 0.30), black_mat)
-	_box("Instrument binnacle", Vector3(0.35, 0.86, -0.57), Vector3(0.30, 0.12, 0.13), shadow_mat)
+	_box("Dashboard", Vector3(0, 0.65, -0.85), Vector3(1.28, 0.11, 0.28), black_mat)
+	_box("Instrument binnacle", Vector3(-0.18, 0.76, -0.73), Vector3(0.40, 0.09, 0.10), shadow_mat)
+	_add_cockpit_controls(black_mat, trim_mat)
+	_driver_eye_anchor = Marker3D.new()
+	_driver_eye_anchor.name = "DriverEye"
+	_driver_eye_anchor.position = Vector3(0.0, 1.05, 0.18)
+	add_child(_driver_eye_anchor)
 	_box("Front license plate", Vector3(0, 0.25, -2.16), Vector3(0.44, 0.11, 0.025), trim_mat)
 	_box("Rear license plate", Vector3(0, 0.35, 2.14), Vector3(0.44, 0.11, 0.025), trim_mat)
 	_box("Rear hatch glass divider", Vector3(0, 0.75, 1.82), Vector3(1.30, 0.055, 0.04), shadow_mat)
@@ -117,6 +135,70 @@ func _build_model() -> void:
 		add_child(headlight)
 		_headlamps.append(headlight)
 	_set_body_color(_paint)
+
+func _add_cockpit_controls(dashboard_material: Material, trim_material: Material) -> void:
+	_steering_wheel = Node3D.new()
+	_steering_wheel.name = "SteeringWheel"
+	_steering_wheel.position = Vector3(0.35, 0.90, -0.55)
+	add_child(_steering_wheel)
+
+	var wheel_material := _material(Color("314447"), 0.40, 0.18)
+	var wheel_rim := MeshInstance3D.new()
+	wheel_rim.name = "SteeringWheelRim"
+	var rim_mesh := TorusMesh.new()
+	rim_mesh.inner_radius = 0.145
+	rim_mesh.outer_radius = 0.175
+	rim_mesh.rings = 8
+	rim_mesh.ring_segments = 32
+	wheel_rim.mesh = rim_mesh
+	wheel_rim.rotation.x = PI * 0.5
+	wheel_rim.material_override = wheel_material
+	_steering_wheel.add_child(wheel_rim)
+	var steering_column := MeshInstance3D.new()
+	steering_column.name = "SteeringColumn"
+	var column_mesh := CylinderMesh.new()
+	column_mesh.top_radius = 0.035
+	column_mesh.bottom_radius = 0.035
+	column_mesh.height = 0.26
+	steering_column.mesh = column_mesh
+	steering_column.position = Vector3(0.0, 0.0, -0.12)
+	steering_column.rotation.x = PI * 0.5
+	steering_column.material_override = wheel_material
+	_steering_wheel.add_child(steering_column)
+
+	var hub := MeshInstance3D.new()
+	hub.name = "SteeringWheelHub"
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.052
+	hub_mesh.bottom_radius = 0.052
+	hub_mesh.height = 0.07
+	hub.mesh = hub_mesh
+	hub.rotation.x = PI * 0.5
+	hub.material_override = dashboard_material
+	_steering_wheel.add_child(hub)
+	_box("SteeringWheelSpoke", Vector3(0, -0.065, 0), Vector3(0.03, 0.14, 0.03), trim_material, _steering_wheel)
+	var left_spoke := _box("SteeringWheelSpoke", Vector3(-0.052, 0.028, 0), Vector3(0.11, 0.03, 0.03), trim_material, _steering_wheel)
+	left_spoke.rotation.z = -0.48
+	var right_spoke := _box("SteeringWheelSpoke", Vector3(0.052, 0.028, 0), Vector3(0.11, 0.03, 0.03), trim_material, _steering_wheel)
+	right_spoke.rotation.z = 0.48
+
+	var screen_material := _material(Color("10272a"), 0.28, 0.0, 0.22)
+	_box("InstrumentScreen", Vector3(-0.18, 0.80, -0.69), Vector3(0.36, 0.105, 0.025), screen_material)
+	_speed_display = _make_display_label("SpeedDisplay", "000", Vector3(-0.18, 0.815, -0.673), 32, Color("7fffe0"))
+	_rpm_display = _make_display_label("RpmDisplay", "1  0850 RPM", Vector3(-0.18, 0.775, -0.673), 16, Color("b0c9c4"))
+
+func _make_display_label(label: String, text_value: String, position_value: Vector3, size: int, color: Color) -> Label3D:
+	var display := Label3D.new()
+	display.name = label
+	display.text = text_value
+	display.font_size = size
+	display.pixel_size = 0.0015
+	display.position = position_value
+	display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	display.modulate = color
+	display.outline_size = 4
+	add_child(display)
+	return display
 
 func _add_body_shell(material: StandardMaterial3D) -> void:
 	var sections: Array[Dictionary] = [
@@ -304,6 +386,7 @@ func _add_panel(label: String, points: PackedVector3Array, material: Material) -
 	panel.name = label
 	panel.mesh = builder.commit()
 	panel.material_override = material
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(panel)
 
 func _add_quad(builder: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
