@@ -3,9 +3,9 @@
 ## Project
 
 **urban_riding** is an original, offline open-world driving sandbox made with
-Godot 4.x and GDScript. The current playable slice is set in Port Aster, a
-procedurally assembled coastal city. The game uses GL Compatibility to support
-integrated graphics.
+Godot 4.x and GDScript. It now contains two maps: the original Port Aster
+prototype and Hatirjheel, Dhaka, built from an adapted OSM geographic database.
+The game uses GL Compatibility to support integrated graphics.
 
 ## Current implementation
 
@@ -20,6 +20,17 @@ integrated graphics.
   menus, save/load profile, and a debug overlay remain available.
 - Headless smoke coverage checks scene/world generation, acceleration, braking,
   reverse, and recovery.
+- A shared `MapWorld` interface and `MapDefinition` resources support runtime
+  map selection. Port Aster retains its legacy profile; Hatirjheel has a
+  separate profile path and visible OSM attribution.
+- Hatirjheel imports 2,014 road polylines, 38,237 building outline pieces,
+  water/park geometry, lamps, trees, a map atlas, and a water-boundary mask.
+  Bridge-tagged roads have inferred smooth elevation profiles and matching
+  deck/rail collision. Added original procedural tea-stall, Bangla-sign,
+  parked CNG/rickshaw/bus, pedestrian, fountain, and water-taxi details.
+- `tests/multimap_integration_test.gd` checks map loading, driving on both
+  maps, repeated switching, paused switching, independent save contents, and
+  a raised Modhubag Bridge collision query.
 - A graphical capture mode saves a 1600x900 gameplay image under
   `artifacts/screenshots/` and reports a short runtime performance sample.
 
@@ -46,23 +57,32 @@ cockpit captures and their historical performance samples remain in
 
 ## Known gaps
 
-The city and car are procedural low-poly prototypes; buildings and street
-furniture remain sparse in some views, and visual polish is below the intended
-final quality. The suspension regression covers the elevated Port Aster Link,
-but not every road-segment seam, vehicle configuration, or high-speed turn.
-There is no moving traffic simulation, route navigation, audio system, vehicle
-damage, or vehicle collection yet. World streaming is not implemented;
-collision-chunk toggling is tested, but not real chunk unloading and reloading.
-Settings persistence and zero-volume mute now have focused coverage, but
-individual resolution/fullscreen/VSync, time/weather, graphics, and controller
-controls still need verification. Save recovery has focused tests; malformed
+Both cities and the ASTER C100 remain procedural low-poly prototypes. Visual
+quality, building detail, local-content placement, and rendered Bangla glyphs
+need further review. Hatirjheel bridge elevations are inferred; complete
+overpass connectivity, all route approaches, and sustained driving across
+bridges are not yet verified. Three lightweight local traffic actors shuttle
+on selected mapped roads with left-hand lane offsets, but there are no
+intersections, collision/avoidance, or signals. Pedestrians are static;
+pedestrian navigation, water-taxi interaction, GPS route planner, audio,
+vehicle damage, and vehicle collection are absent. The water taxi is a simple
+visual shuttle. World streaming is not implemented; collision-chunk toggling is
+tested, but not real chunk unloading and reloading.
+
+Headless tests cover both maps and repeated switching, and rendered
+Port Aster/Hatirjheel captures have been inspected. Hatirjheel remains visually
+sparse; Bangla glyph quality, night/rain appearance, and target-GPU performance
+still need verification. Settings persistence and zero-volume mute have focused
+coverage; individual resolution/fullscreen/VSync, time/weather, graphics, and
+controller controls remain open. Save recovery has focused tests; malformed
 and unsafe-transform edge cases, input accessibility, traffic signals,
-performance profiles, assets, and release exports remain open.
+performance profiles, and release exports remain open.
 
 ## Continue from here
 
-Preserve the playable systems and their original content; extend them
-incrementally. First check `DEVELOPMENT_LOG.md`, `docs/TEST_RESULTS.md`,
-`docs/PERFORMANCE.md`, and the current Git worktree. After each substantial
-implementation milestone, record what changed and what was actually verified.
-Do not describe a planned or partial feature as complete.
+Preserve both playable maps and their original content; extend them
+incrementally. First check `DEVELOPMENT_LOG.md`, `docs/MULTI_MAP_REQUIREMENTS.md`,
+`docs/GAMEPLAY_TEST_RESULTS.md`, `docs/PERFORMANCE.md`, and the current Git
+worktree. After each substantial implementation milestone, record what changed
+and what was actually verified. Do not describe a planned or partial feature as
+complete.

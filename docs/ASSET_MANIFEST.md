@@ -9,11 +9,15 @@ runtime. No third-party game assets are bundled.
 | Buildings and facades | `scripts/world/building_factory.gd` | Procedural meshes generated from deterministic district seeds |
 | Roads, markings, street furniture, vegetation, landmarks, water | `scripts/world/world_generator.gd` | Procedural meshes, materials, shaders, and MultiMesh instances authored for urban_riding |
 | HUD, menus, minimap | `scripts/ui/hud.gd`, `scripts/ui/minimap.gd` | Godot UI nodes and drawing code |
+| Hatirjheel roads, buildings, water, parks, lamps, trees | `assets/maps/hatirjheel/dhaka.json`, `atlas.png`, `lake.png` | Adapted OpenStreetMap database and derived map images, ODbL 1.0; see `assets/maps/hatirjheel/MAP_LICENSE.md` |
+| Hatirjheel local props and landmarks | `scripts/world/hatirjheel_world.gd` | Original procedural tea stall, local vehicle props, signboards, people, fountain, and water taxi |
 | Gameplay screenshot | `artifacts/screenshots/urban_riding_downtown_day.png` | Captured from the running game; generated development artifact |
+| Multi-map gameplay captures | `artifacts/screenshots/urban_riding_port_aster.png`, `urban_riding_hatirjheel_dhaka.png` | Captured from actual Port Aster and Hatirjheel gameplay for visual review |
 
 The project currently contains no authored audio files, imported vehicle
-models, third-party textures, or third-party fonts. Godot's built-in rendering,
-physics, UI, and default font facilities are engine dependencies, not bundled
-content assets.
+models, third-party textures, or bundled third-party fonts. Godot's built-in
+rendering, physics, UI, and default font facilities are engine dependencies.
+The Hatirjheel geographic database is the exception to the procedural-only
+world-art baseline and carries its own ODbL attribution and share-alike terms.
 
 For research-only reference provenance, see `REFERENCE_ANALYSIS.md`.

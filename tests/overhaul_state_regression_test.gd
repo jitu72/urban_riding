@@ -119,6 +119,11 @@ func _run() -> void:
 		"Pause must suspend physics and disable driving input."
 	):
 		return
+	var world := game.get("_world") as MapWorld
+	var expected_reset_transform := world.get_safe_vehicle_spawn_transform(
+		vehicle.global_position,
+		vehicle.global_rotation.y
+	)
 	game.call("_on_hud_action", "reset")
 	if not _expect(
 		not game.get_tree().paused and game._playing and vehicle._player_input_enabled and not hud._page_layer.visible,
@@ -130,10 +135,11 @@ func _run() -> void:
 		if not vehicle._pending_reset:
 			break
 	if not _expect(
-		vehicle.global_position.distance_to(Vector3(0.0, 0.82, 0.0)) < 0.1
+		vehicle.global_position.distance_to(expected_reset_transform.origin) < 0.1
 		and vehicle.linear_velocity.length() < 0.1,
-		"Pause reset must execute recovery and clear vehicle velocity. Actual: %s, velocity %s, pending=%s, frozen=%s" % [
+		"Pause reset must recover to the nearest map-safe spawn and clear vehicle velocity. Actual: %s, expected: %s, velocity %s, pending=%s, frozen=%s" % [
 			vehicle.global_position,
+			expected_reset_transform.origin,
 			vehicle.linear_velocity,
 			str(vehicle._pending_reset),
 			str(vehicle.freeze),
