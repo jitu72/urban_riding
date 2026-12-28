@@ -3,6 +3,13 @@ class_name VehicleCamera
 
 @export var follow_target: VehicleController
 
+@export var automatic_recenter := true
+@export_range(0.0, 5.0, 0.1) var recenter_delay := 1.4
+@export_range(0.1, 10.0, 0.1) var recenter_speed := 3.8
+@export_range(30.0, 160.0, 1.0) var cockpit_yaw_limit_degrees := 100.0
+@export_range(-60.0, 0.0, 1.0) var minimum_pitch_degrees := -30.0
+@export_range(0.0, 30.0, 1.0) var maximum_pitch_degrees := 5.0
+
 var camera_mode := 0
 var camera_shake := true
 var sensitivity := 0.12
@@ -13,6 +20,7 @@ var _look_back_timer := 0.0
 var _reverse_camera := false
 var _camera_initialized := false
 var _last_forward_speed := 0.0
+var _camera_idle_time := 0.0
 var _camera: Camera3D
 var _spring_arm: SpringArm3D
 
@@ -34,6 +42,7 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(follow_target):
 		return
 	_look_back_timer = maxf(0.0, _look_back_timer - delta)
+	_update_recenter(delta)
 	var follow_transform := follow_target.get_global_transform_interpolated()
 	var forward := -follow_transform.basis.z
 	var vehicle_yaw := atan2(-forward.x, -forward.z)
@@ -82,11 +91,30 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and camera_mode in [0, 1, 3]:
-		_yaw -= event.relative.x * sensitivity * 0.003
-		_pitch = clampf(_pitch - event.relative.y * sensitivity * 0.12, -30.0, 5.0)
+		var yaw_limit := deg_to_rad(cockpit_yaw_limit_degrees) if camera_mode == 3 else PI
+		_yaw = clampf(_yaw - event.relative.x * sensitivity * 0.003, -yaw_limit, yaw_limit)
+		_pitch = clampf(
+			_pitch - event.relative.y * sensitivity * 0.12,
+			minimum_pitch_degrees,
+			maximum_pitch_degrees
+		)
+		_camera_idle_time = 0.0
+
+func _update_recenter(delta: float) -> void:
+	if not automatic_recenter:
+		return
+	_camera_idle_time += delta
+	if _camera_idle_time < recenter_delay:
+		return
+	var smoothing := 1.0 - exp(-recenter_speed * delta)
+	_yaw = lerp_angle(_yaw, 0.0, smoothing)
+	_pitch = lerpf(_pitch, -8.0, smoothing)
 
 func cycle_camera() -> void:
 	camera_mode = (camera_mode + 1) % 4
+	if camera_mode == 3:
+		var yaw_limit := deg_to_rad(cockpit_yaw_limit_degrees)
+		_yaw = clampf(_yaw, -yaw_limit, yaw_limit)
 
 func look_behind(duration: float) -> void:
 	_look_back_timer = duration

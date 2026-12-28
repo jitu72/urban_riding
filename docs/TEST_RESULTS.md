@@ -7,7 +7,7 @@ Latest completed run on 2026-12-28:
 ```text
 godot --headless --path . --script res://tests/driving_smoke_test.gd
 PASS: main scene, six landmarks, road network, acceleration, braking, reverse, recovery
-INFO: 41 road segments; vehicle acceleration reached 9.8 m/s
+INFO: 358 road segments; vehicle acceleration reached 9.7 m/s
 
 godot --headless --path . --script res://tests/world_vegetation_test.gd
 PASS: seeds 4078, 41, 8137, and 99173; 488 trees total; zero invalid placements
@@ -138,3 +138,74 @@ Bug-fix state captures can be reproduced on a graphical display with:
 ```sh
 godot --path . --script res://tests/capture_bugfix_screenshots.gd
 ```
+
+## Overhaul branch follow-up
+
+The following checks passed on `feature/urban-riding-overhaul` after the core
+state/save/telemetry/camera fixes:
+
+```text
+overhaul_state_regression_test.gd
+PASS saved yaw restoration on a valid nearest-road spawn
+PASS live F3 debug updates with current district/world/vehicle values
+PASS immediate telemetry gear update and simulation-delta cadence
+PASS camera recenter delay and cockpit yaw bounds
+PASS reset from pause resumes physics, HUD, input, and recovery
+PASS map open/close restores both driving and paused states
+PASS settings persist immediately and zero volume mutes the master bus
+
+save_recovery_test.gd
+PASS primary-save corruption recovers from backup
+PASS schema migration, defaults, and invalid-data rejection
+
+vehicle_regression_test.gd
+PASS 30-second stationary settling; 0.000 m final height range,
+     0.000 m/s peak vertical speed
+PASS reverse, direction-change braking, uphill reverse, lamps/HUD/camera,
+     speed limit, and reset
+PASS controlled bump and acceleration/braking/cornering;
+     0.82 m peak height and 0.46 m/s peak vertical speed
+
+road_ramp_stability_test.gd
+PASS controlled track: 0.0206 m height range, 0.0764 rad/s peak angular speed,
+     4/4 minimum grounded wheels
+PASS controlled bump: 0.316 m/s peak vertical speed
+PASS current generated Port Aster Link route: 4/4 minimum grounded wheels
+
+driving_smoke_test.gd
+PASS scene, six landmarks, 358 road segments, acceleration, braking,
+     reverse, and recovery
+
+world_vegetation_test.gd
+PASS seeds 4078/41/8137/99173: 566/548/531/554 clear trees,
+     deterministic placement and chunk collision reload
+
+tree_collision_test.gd
+PASS trunk collision at 10/30/60/100 km/h
+```
+
+All seven checks above also passed consecutively through
+`tests/run_regression_suite.sh`, which stops and returns nonzero on the first
+failed test. Earlier sections contain historical results from the
+default-branch implementation and should not be read as measurements from this
+branch's latest run.
+
+## Post-fix graphical capture
+
+Launched the actual game with Godot 4.7.2's GL Compatibility renderer on the
+local AMD Radeon integrated GPU. The inspected 3072x1728 capture is
+`artifacts/screenshots/urban_riding_downtown_day.png`; it shows deterministic
+noon/clear conditions, Central Heights, a marked urban road, player vehicle,
+and HUD. The city still has simple procedural forms and sparse street-level
+detail; this is functional gameplay evidence, not completion of the art goal.
+
+| Measure | Result |
+| --- | ---: |
+| Average frame rate | 60.0 FPS |
+| 95th-percentile frame time | 16.67 ms |
+| Draw calls | 419 |
+| Physics processing | 1.94 ms |
+
+This is one display-limited capture, not a repeated or hardware-wide
+performance result. Compared with the old dark 22:54 baseline screenshot,
+capture mode now presents a deterministic noon/clear view.

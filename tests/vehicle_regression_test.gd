@@ -1,5 +1,6 @@
 extends SceneTree
 
+const PhysicsTestTrackScript = preload("res://tests/fixtures/physics_test_track.gd")
 const STABILITY_TEST_SECONDS := 30
 
 func _initialize() -> void:
@@ -123,22 +124,35 @@ func _run() -> void:
 		return
 	print("PASS: braking from forward to reverse, conflict handling, and reset.")
 
-	var ramp_direction := Vector3(38.0, 4.0, 30.0).normalized()
-	var ramp_position := Vector3(-61.0, 4.82, 235.0)
-	var ramp_yaw := atan2(ramp_direction.x, ramp_direction.z)
-	vehicle.global_transform = Transform3D(Basis(Vector3.UP, ramp_yaw), ramp_position)
+	var physics_track: Node3D = PhysicsTestTrackScript.new()
+	physics_track.position = Vector3(700.0, 0.0, 0.0)
+	scene.add_child(physics_track)
+	await physics_frame
+	var hill_start: Vector3 = physics_track.road_points[11]
+	var hill_finish: Vector3 = physics_track.road_points[12]
+	var uphill_direction := (hill_finish - hill_start).normalized()
+	var hill_position := physics_track.to_global(hill_start.lerp(hill_finish, 0.28)) + Vector3.UP * 0.745
+	var uphill_transform := Transform3D(Basis(Vector3.UP, PI), hill_position)
+	vehicle.freeze = true
+	PhysicsServer3D.body_set_state(
+		vehicle.get_rid(),
+		PhysicsServer3D.BODY_STATE_TRANSFORM,
+		uphill_transform
+	)
+	vehicle.global_transform = uphill_transform
 	vehicle.linear_velocity = Vector3.ZERO
 	vehicle.angular_velocity = Vector3.ZERO
-	var ramp_start_progress := vehicle.global_position.dot(ramp_direction)
+	vehicle.freeze = false
+	var ramp_start_progress := vehicle.global_position.dot(uphill_direction)
 	vehicle.set_test_controls(0.0, 1.0, 0.0, false)
 	await create_timer(2.0).timeout
 	var ramp_signed_speed := vehicle.linear_velocity.dot(-vehicle.global_transform.basis.z)
 	if not _expect(
-		ramp_signed_speed < -0.5 and vehicle.global_position.dot(ramp_direction) > ramp_start_progress + 0.5,
-		"Reverse must propel the vehicle uphill on the elevated road."
+		ramp_signed_speed < -0.5 and vehicle.global_position.dot(uphill_direction) > ramp_start_progress + 0.5,
+		"Reverse must propel the vehicle uphill on the controlled test track."
 	):
 		return
-	print("PASS: reverse uphill on Port Aster Link (%.1f km/h)." % (absf(ramp_signed_speed) * 3.6))
+	print("PASS: reverse uphill on the controlled physics track (%.1f km/h)." % (absf(ramp_signed_speed) * 3.6))
 
 	vehicle.reset_to_safe_position()
 	await physics_frame

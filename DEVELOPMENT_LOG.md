@@ -1,5 +1,36 @@
 # urban_riding Development Log
 
+## 2026-12-28 — Overhaul core-state and physics-test milestone
+
+- Replaced ramp checks tied to obsolete world coordinates with a deterministic
+  physics track and a current named-route probe. The controlled 60 km/h run
+  held road-relative height range to 0.0206 m, peak angular speed to
+  0.0764 rad/s, and retained 4/4 wheel contacts; the bump peaked at 0.316 m/s.
+- Fixed live F3 refresh; pause reset; full-map pause/restore from gameplay and
+  pause; saved-yaw restoration with nearest-road recovery; save schema/type
+  validation and backup recovery; honest save status; simulation-time
+  telemetry and immediate gear updates; camera recentering and cockpit limits;
+  and settings persistence with a true zero-volume master mute.
+- Added focused state and save-recovery tests. The state test now verifies
+  gear-change telemetry is immediate and subsequent emissions use simulation
+  delta.
+- Added `tests/run_regression_suite.sh` to execute seven core regression
+  scripts in sequence and fail immediately on a test error; the aggregate run
+  passed.
+- Re-ran state, save-recovery, vehicle, controlled-road, smoke, vegetation,
+  and tree-collision checks; all passed. Exact results are in
+  `docs/TEST_RESULTS.md`.
+- Launched graphical gameplay after the fixes and inspected
+  `artifacts/screenshots/urban_riding_downtown_day.png`. Capture mode now
+  yields a deterministic noon/clear downtown view. The single 3072x1728
+  display-limited sample measured 60.0 FPS average, 16.67 ms p95, 419 draw
+  calls, and 1.94 ms physics.
+- Corrected baseline world counts: 358 individual road segments in 41 route
+  arrays, 347 buildings, and 566 trees for default seed 4078.
+- Remaining: comprehensive settings verification, failure-case save/spawn
+  matrix, expanded handling tests, assets/visual
+  improvement, traffic, audio, GPS, activities, and release/export validation.
+
 ## 2026-12-28 — Suspension damping and cockpit overhaul
 
 - Traced the remaining ramp bounce to a coordinate-space mismatch: the

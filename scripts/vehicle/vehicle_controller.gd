@@ -65,7 +65,9 @@ var _test_throttle := 0.0
 var _test_brake := 0.0
 var _test_steering := 0.0
 var _test_handbrake := false
-var _last_telemetry := 0.0
+var _telemetry_elapsed := 0.0
+var _last_telemetry_gear := ""
+var _player_input_enabled := true
 var _visuals: VehicleVisuals
 
 var _wheel_positions: Array[Vector3] = [
@@ -117,6 +119,11 @@ func _physics_process(delta: float) -> void:
 			brake_input = 0.0
 			steering_input = 0.0
 			handbrake_engaged = false
+	elif not _player_input_enabled:
+		throttle_input = 0.0
+		brake_input = 0.0
+		steering_input = 0.0
+		handbrake_engaged = false
 	else:
 		throttle_input = Input.get_action_strength("accelerate")
 		brake_input = Input.get_action_strength("brake")
@@ -129,12 +136,14 @@ func _physics_process(delta: float) -> void:
 		delta * 2.8
 	)
 	_update_wheels(delta)
-	if Time.get_ticks_msec() - _last_telemetry > 100:
-		_last_telemetry = Time.get_ticks_msec()
-		var signed_speed := _signed_speed()
-		var speed := absf(signed_speed) * 3.6
-		var rpm := 850.0 + minf(speed * 43.0, 6500.0)
-		var gear := "R" if transmission_state == TransmissionState.REVERSE else ("1" if speed < 35.0 else ("2" if speed < 75.0 else ("3" if speed < 125.0 else "4")))
+	_telemetry_elapsed += delta
+	var signed_speed := _signed_speed()
+	var speed := absf(signed_speed) * 3.6
+	var rpm := 850.0 + minf(speed * 43.0, 6500.0)
+	var gear := get_current_gear_label()
+	if _telemetry_elapsed >= 0.1 or gear != _last_telemetry_gear:
+		_telemetry_elapsed = fposmod(_telemetry_elapsed, 0.1)
+		_last_telemetry_gear = gear
 		_visuals.update_instruments(signed_speed * 3.6, rpm, gear)
 		telemetry_changed.emit(speed, rpm, gear)
 
@@ -348,13 +357,23 @@ func get_transmission_state_name() -> String:
 		_:
 			return "FORWARD"
 
+func get_current_gear_label() -> String:
+	if transmission_state == TransmissionState.REVERSE:
+		return "R"
+	var speed_kmh := absf(_signed_speed()) * 3.6
+	return "1" if speed_kmh < 35.0 else ("2" if speed_kmh < 75.0 else ("3" if speed_kmh < 125.0 else "4"))
+
 func get_vehicle_debug_stats() -> String:
 	var compression_values := PackedStringArray()
 	for compression in suspension_compressions:
 		compression_values.append("%.2f" % compression)
-	return "SIGNED SPEED  %.1f m/s\nTRANSMISSION  %s\nENGINE FORCE  %.0f N\nSERVICE BRAKE %.0f N\nHANDBRAKE     %.0f N\nVERTICAL SPEED %.2f m/s\nGROUNDED WHEELS %d/4\nSUSPENSION     %s" % [
+	var speed_kmh := absf(_signed_speed()) * 3.6
+	var rpm := 850.0 + minf(speed_kmh * 43.0, 6500.0)
+	return "SIGNED SPEED  %.1f m/s\nTRANSMISSION  %s\nGEAR          %s  /  %04d RPM\nENGINE FORCE  %.0f N\nSERVICE BRAKE %.0f N\nHANDBRAKE     %.0f N\nVERTICAL SPEED %.2f m/s\nGROUNDED WHEELS %d/4\nSUSPENSION     %s" % [
 		_signed_speed(),
 		get_transmission_state_name(),
+		get_current_gear_label(),
+		roundi(rpm),
 		_applied_engine_force,
 		_applied_service_brake_force,
 		_applied_handbrake_force,
@@ -382,6 +401,14 @@ func set_debug_visualization(enabled: bool) -> void:
 
 func set_physics_diagnostics_enabled(enabled: bool) -> void:
 	_physics_diagnostics_enabled = enabled
+
+func set_player_input_enabled(enabled: bool) -> void:
+	_player_input_enabled = enabled
+	if not enabled:
+		throttle_input = 0.0
+		brake_input = 0.0
+		steering_input = 0.0
+		handbrake_engaged = false
 
 func _update_physics_debug_mesh() -> void:
 	_physics_debug_mesh.surface_clear()
