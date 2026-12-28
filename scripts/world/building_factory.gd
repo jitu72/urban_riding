@@ -1,131 +1,131 @@
 extends RefCounted
 class_name BuildingFactory
 
-const SHELL_COLORS: Array[Color] = [
-	Color("6e7980"), Color("b19c80"), Color("8b6c61"),
-	Color("68838a"), Color("a5a9a2"), Color("887b70"),
-]
-const GLASS_COLORS: Array[Color] = [
-	Color("294651"), Color("3c6370"), Color("6c898b"),
-	Color("273844"), Color("b4915c"), Color("87928d"),
-]
+const SHELL_COLORS: Array[Color] = [Color("537588"),Color("945642"),Color("d6bfa0"),Color("604e66"),Color("8e8467"),Color("f2dbb5")]
+const GLASS_COLORS: Array[Color] = [Color("244357"),Color("364853"),Color("43575e"),Color("302e48"),Color("39494b"),Color("316776")]
+const ACCENTS = [Color("a2d9e0"),Color("eca446"),Color("52756f"),Color("f36883"),Color("953f31"),Color("22b3ae")]
 
-static func create_building(width: float, depth: float, floors: int, style: int, seed: int) -> StaticBody3D:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var floor_height := 3.45 if floors > 4 else 3.05
-	var height := float(floors) * floor_height + 1.0
-	var shell := SHELL_COLORS[style % SHELL_COLORS.size()]
-	var glass := GLASS_COLORS[(style * 3 + seed % 5) % GLASS_COLORS.size()]
-	var mesh_builder := SurfaceTool.new()
-	mesh_builder.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_box(mesh_builder, Vector3(0, height * 0.5, 0), Vector3(width, height, depth), shell)
-	_add_box(mesh_builder, Vector3(0, 0.48, 0), Vector3(width + 0.35, 0.34, depth + 0.32), shell.darkened(0.27))
-	_add_box(mesh_builder, Vector3(0, height - 0.25, 0), Vector3(width + 0.22, 0.42, depth + 0.22), shell.lightened(0.13))
+# A single shared shader. Window spacing comes from local coordinates in metres.
+# Vertex alpha encodes the facade type. Trim and roof meshes have zero alpha.
+static func city_material() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+uniform float night = 0.0;
+varying vec3 local;
+varying vec3 face_axis;
+varying vec2 lot;
+void vertex() {
+	local = VERTEX;
+	face_axis = abs(NORMAL);
+	lot = MODEL_MATRIX[3].xz;
+}
+void fragment() {
+	vec3 base = COLOR.rgb;
+	float kind = round(COLOR.a*10.0);
+	vec3 n = face_axis;
+	float u = n.x > n.z ? local.z : local.x;
+	ROUGHNESS = 0.77;
+	if (kind > 0.5 && kind < 7.0 && max(n.x,n.z)>n.y && local.y>3.2) {
+		bool tower = kind == 1.0;
+		bool shed = kind == 2.0;
+		vec2 grid = vec2(u/(tower?1.65:3.2)+0.5,(local.y-3.2)/3.2);
+		vec2 cell = abs(fract(grid)-0.5);
+		float rnd = fract(sin(dot(floor(grid)+lot,vec2(12.9898,78.233)))*43758.5453);
+		vec2 span = tower ? vec2(0.46,0.42) : vec2(0.31,0.29);
+		if (shed) {
+			base *= 0.87 + 0.12*smoothstep(0.2,0.3,fract(u*2.0));
+			span = vec2(0.46,0.14);
+		}
+		if (cell.x < span.x && cell.y < span.y) {
+			base = mix(vec3(0.022,0.052,0.078), vec3(0.16,0.32,0.39),rnd*0.54+0.32);
+			if (cell.x<0.017 || cell.y>span.y-0.035) {base*=0.32;}
+			else if (rnd>0.69) {EMISSION = night*vec3(1.0,0.64,0.29)*(rnd-0.37);}
+			ROUGHNESS = 0.24;
+		}
+	}
+	if (kind>8.5) { EMISSION = COLOR.rgb*night*2.0; }
+	ALBEDO = base;
+}
+"""
+	mat.shader = shader
+	return mat
 
-	var windows_across: int = maxi(2, int(width / 3.2))
-	var window_width := minf(1.7, width / float(windows_across + 1) * 0.68)
-	var window_height := 1.28 if floor_height > 3.2 else 1.08
-	for floor_index in range(1, floors):
-		var y := 0.95 + float(floor_index) * floor_height
-		for column in range(windows_across):
-			var x := -width * 0.5 + width * (float(column) + 1.0) / float(windows_across + 1)
-			var window_color := glass.lightened(0.12) if rng.randf() < 0.14 else glass
-			_add_window(mesh_builder, Vector3(x, y, -depth * 0.5 - 0.035), window_width, window_height, window_color, false)
-			_add_window(mesh_builder, Vector3(x, y, depth * 0.5 + 0.035), window_width, window_height, window_color, false)
-
-		var side_windows: int = maxi(2, int(depth / 3.5))
-		for column in range(side_windows):
-			var z := -depth * 0.5 + depth * (float(column) + 1.0) / float(side_windows + 1)
-			_add_window(mesh_builder, Vector3(-width * 0.5 - 0.035, y, z), window_width * 0.86, window_height, glass, true)
-			_add_window(mesh_builder, Vector3(width * 0.5 + 0.035, y, z), window_width * 0.86, window_height, glass, true)
-
-		_add_box(mesh_builder, Vector3(0, y - floor_height * 0.47, -depth * 0.5 - 0.10), Vector3(width, 0.12, 0.18), shell.lightened(0.22))
-		if style % 3 == 0:
-			for balcony_column in range(0, windows_across, 2):
-				var balcony_x := -width * 0.5 + width * (float(balcony_column) + 1.0) / float(windows_across + 1)
-				_add_box(mesh_builder, Vector3(balcony_x, y - 0.7, -depth * 0.5 - 0.38), Vector3(window_width * 1.25, 0.10, 0.68), shell.lightened(0.24))
-				_add_box(mesh_builder, Vector3(balcony_x, y - 0.32, -depth * 0.5 - 0.66), Vector3(window_width * 1.15, 0.08, 0.06), Color("929c9b"))
-
-	# Ground-floor glazing, masonry piers, and a visible entrance.
-	var storefront_color := Color("244953")
-	var shop_count: int = maxi(1, int(width / 5.2))
-	for shop in range(shop_count):
-		var shop_x := -width * 0.5 + width * (float(shop) + 0.5) / float(shop_count)
-		var shop_width := width / float(shop_count) * 0.74
-		_add_box(mesh_builder, Vector3(shop_x, 1.45, -depth * 0.5 - 0.055), Vector3(shop_width, 1.95, 0.07), storefront_color)
-		_add_box(mesh_builder, Vector3(shop_x, 2.48, -depth * 0.5 - 0.12), Vector3(shop_width + 0.32, 0.28, 0.18), Color("38c8b5") if style % 2 == 0 else Color("e6ad58"))
-		_add_box(mesh_builder, Vector3(shop_x, 0.54, -depth * 0.5 - 0.10), Vector3(shop_width + 0.12, 0.12, 0.18), Color("c2b9a2"))
-	_add_box(mesh_builder, Vector3(0, 1.25, -depth * 0.5 - 0.16), Vector3(0.22, 2.2, 0.34), shell.darkened(0.24))
-
-	# Roof parapet, vents, and a restrained rooftop utility cluster.
-	_add_box(mesh_builder, Vector3(0, height - 0.02, -depth * 0.5), Vector3(width + 0.32, 0.35, 0.30), shell.lightened(0.18))
-	_add_box(mesh_builder, Vector3(width * 0.24, height + 0.62, depth * 0.14), Vector3(width * 0.30, 1.20, depth * 0.28), shell.darkened(0.13))
-	_add_box(mesh_builder, Vector3(-width * 0.28, height + 0.22, depth * 0.18), Vector3(1.25, 0.34, 1.15), Color("69767a"))
-
-	mesh_builder.generate_normals()
-	var building_mesh := mesh_builder.commit()
-	var facade_material := StandardMaterial3D.new()
-	facade_material.vertex_color_use_as_albedo = true
-	facade_material.roughness = 0.76
-
+static func create_building(width:float,depth:float,floors:int,style:int,seed:int,shared_material:ShaderMaterial=null) -> StaticBody3D:
+	var k := posmod(style,6)
+	var h := 3.2*maxi(1,floors)+0.4
+	var wall := SHELL_COLORS[k].lightened(posmod(seed,7)*0.035)
+	var glass := GLASS_COLORS[k]
+	var trim:Color = ACCENTS[k]
+	if k==3 and seed%2==0:
+		trim = Color("41e2cc")
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_box(st,Vector3(0,h/2-0.06,0),Vector3(width,h+0.12,depth),wall,k+1)
+	var front := -depth/2
+	_add_box(st,Vector3(0,h,0),Vector3(width+0.44,0.32,depth+0.44),wall.lightened(0.23))
+	var bays := maxi(2,int(width/4.5))
+	var step := width/bays
+	for i in range(bays):
+		var x := -width/2+(i+0.5)*step
+		var door := i==bays/2
+		var pane := step*0.78 if k!=2 and k!=4 else 1.65
+		_add_box(st,Vector3(x,1.44,front-0.08),Vector3(pane,2.72 if door else 1.94,0.17),glass)
+		_add_box(st,Vector3(x,1.48,front-0.18),Vector3(0.09,2.48,0.05),wall)
+		if k==1:
+			for j in range(5):
+				_add_box(st,Vector3(x,0.55+j*0.4,front-0.2),Vector3(pane,0.06,0.05),wall)
+	if k==0 or k==3 or k==5:
+		_add_box(st,Vector3(0,3.05,front-0.76),Vector3(width,0.23,1.65),trim,9)
+	if k==0:
+		for s in [-1,1]:
+			_add_box(st,Vector3(s*(width/2-0.25),h/2,front-0.18),Vector3(0.43,h,0.46),wall.lightened(0.26))
+		_add_box(st,Vector3(0,h+1.8,0),Vector3(width*0.72,3.6,depth*0.65),glass)
+		_add_box(st,Vector3(0,h+3.6,0),Vector3(width*0.74,0.28,depth*0.67),trim,9)
+	elif k==2 or k==4:
+		# Stepped eaves with a narrow ridge and a masonry chimney.
+		for i in range(5):
+			_add_box(st,Vector3(0,h+0.21+i*0.43,0),Vector3(width+0.75,0.46,depth*(1.0-i*0.19)+0.7),trim)
+		_add_box(st,Vector3(width*0.28,h+1.5,0),Vector3(1,3.2,1),wall)
+	elif k==3:
+		_add_box(st,Vector3(width*0.41,h*0.6,front-0.6),Vector3(1.12,h*0.64,1.2),trim,9)
+		for i in range(4):
+			_add_box(st,Vector3(width*0.41,h*(0.38+i*0.14),front-1.23),Vector3(0.76,0.23,0.12),glass)
+	elif k==5:
+		for i in range(1,floors):
+			_add_box(st,Vector3(0,3.2*i+0.4,front-0.62),Vector3(width,0.2,1.5),wall.lightened(0.2))
+			_add_box(st,Vector3(0,3.2*i+1,front-1.32),Vector3(width,0.8,0.09),trim)
+	else:
+		for i in range(3):
+			_add_box(st,Vector3(0,h+0.41,depth*(i-1)*0.26),Vector3(width*0.83,0.78,1.6),glass)
 	var building := StaticBody3D.new()
 	building.name = "Building_%d" % seed
+	building.set_meta("floors",floors)
+	building.set_meta("style",k)
 	var visual := MeshInstance3D.new()
 	visual.name = "DetailedFacade"
-	visual.mesh = building_mesh
-	visual.material_override = facade_material
+	visual.mesh = st.commit()
+	visual.material_override = city_material() if shared_material == null else shared_material
+	visual.visibility_range_end = 650 if floors>6 else 385
+	visual.visibility_range_end_margin = 20
 	building.add_child(visual)
 	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(width, height, depth)
-	collision.shape = shape
-	collision.position.y = height * 0.5
+	var box := BoxShape3D.new()
+	box.size = Vector3(width,h+0.12,depth)
+	collision.shape = box
+	collision.position.y = h/2-0.06
 	building.add_child(collision)
-	building.set_meta("floors", floors)
 	return building
 
-static func _add_window(
-	builder: SurfaceTool,
-	center: Vector3,
-	width: float,
-	height: float,
-	glass: Color,
-	side_facing: bool
-) -> void:
-	var frame := Color("344149")
-	if side_facing:
-		_add_box(builder, center, Vector3(0.11, height + 0.12, width + 0.12), frame)
-		_add_box(builder, center, Vector3(0.13, height - 0.10, width - 0.10), glass)
-		_add_box(builder, center + Vector3(0.08, 0, 0), Vector3(0.16, height, 0.045), frame)
-	else:
-		_add_box(builder, center, Vector3(width + 0.12, height + 0.12, 0.11), frame)
-		_add_box(builder, center, Vector3(width - 0.10, height - 0.10, 0.13), glass)
-		_add_box(builder, center + Vector3(0, 0, -0.08), Vector3(0.045, height, 0.16), frame)
-		_add_box(builder, center + Vector3(0, -height * 0.12, -0.08), Vector3(width, 0.035, 0.16), frame.lightened(0.18))
 
-static func _add_box(builder: SurfaceTool, center: Vector3, size: Vector3, color: Color) -> void:
-	var half := size * 0.5
-	var v := [
-		center + Vector3(-half.x, -half.y, -half.z),
-		center + Vector3(half.x, -half.y, -half.z),
-		center + Vector3(half.x, half.y, -half.z),
-		center + Vector3(-half.x, half.y, -half.z),
-		center + Vector3(-half.x, -half.y, half.z),
-		center + Vector3(half.x, -half.y, half.z),
-		center + Vector3(half.x, half.y, half.z),
-		center + Vector3(-half.x, half.y, half.z),
-	]
-	var faces := [
-		[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7],
-		[1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0],
-	]
-	for face in faces:
-		var a: Vector3 = v[face[0]]
-		var b: Vector3 = v[face[1]]
-		var c: Vector3 = v[face[2]]
-		var d: Vector3 = v[face[3]]
-		for point in [a, b, c, a, c, d]:
-			builder.set_color(color)
-			builder.add_vertex(point)
-
+static func _add_box(st:SurfaceTool,p:Vector3,size:Vector3,c:Color,tag:int=0) -> void:
+	# Explicit normals keep all six faces flat without a mesh-wide pass.
+	c.a = tag/10.0
+	for n:Vector3 in [Vector3.RIGHT,Vector3.LEFT,Vector3.UP,Vector3.DOWN,Vector3.BACK,Vector3.FORWARD]:
+		var u := Vector3.RIGHT if n.x==0 else Vector3.BACK
+		var v := n.cross(u)
+		st.set_normal(n)
+		st.set_color(c)
+		for offset in [n-u-v,n-u+v,n+u+v,n-u-v,n+u+v,n+u-v]:
+			st.add_vertex(p+size*offset*0.5)
