@@ -29,6 +29,7 @@ var generation_seed := CITY_SEED
 var vegetation_positions: Array[Vector3] = []
 var vegetation_scales: Array[float] = []
 var active_tree_collision_count := 0
+var generated_building_count := 0
 var time_of_day := 16.4
 var cycle_enabled := true
 var cycle_speed := 1.0
@@ -114,6 +115,70 @@ func district_at(position: Vector3) -> String:
 			closest = String(district["name"])
 			closest_distance = distance
 	return String(DISTRICTS[_neighborhood(position)].name) if closest=="PORT ASTER OUTSKIRTS" and absf(position.x)<510 and absf(position.z)<535 else closest
+
+func get_safe_vehicle_spawn_transform(requested_position: Vector3, requested_yaw: float) -> Transform3D:
+	var requested_spawn := _nearest_road_spawn(requested_position)
+	var fallback_spawn := _nearest_road_spawn(Vector3(0.0, 0.0, 7.0))
+	if fallback_spawn.is_empty():
+		return Transform3D(Basis.IDENTITY, Vector3(0.0, 0.82, 7.0))
+	var selected_spawn := fallback_spawn
+	var selected_yaw := _spawn_heading(fallback_spawn["direction"])
+	if not requested_spawn.is_empty() and float(requested_spawn["distance"]) <= 42.0:
+		selected_spawn = requested_spawn
+		if is_finite(requested_yaw):
+			selected_yaw = wrapf(requested_yaw, -PI, PI)
+	var road_position: Vector3 = selected_spawn["position"]
+	return Transform3D(
+		Basis(Vector3.UP, selected_yaw),
+		road_position + Vector3.UP * 0.82
+	)
+
+func get_active_collision_chunk_count() -> int:
+	return _placement_collision_chunks.size()
+
+func get_world_debug_stats() -> String:
+	return "DISTRICT %s\nROAD SEGMENTS %d\nBUILDINGS %d\nTREES %d  /  TRUNK SHAPES %d\nACTIVE COLLISION CHUNKS %d (STATIC, NO STREAMING)\nTRAFFIC 0 (NOT IMPLEMENTED)" % [
+		district_at(follow_target.global_position) if is_instance_valid(follow_target) else "PORT ASTER",
+		road_segments.size(),
+		generated_building_count,
+		vegetation_positions.size(),
+		active_tree_collision_count,
+		get_active_collision_chunk_count(),
+	]
+
+func _nearest_road_spawn(position: Vector3) -> Dictionary:
+	if not position.is_finite():
+		return {}
+	var horizontal_position := Vector2(position.x, position.z)
+	var nearest: Dictionary = {}
+	var nearest_distance := INF
+	for segment in road_segments:
+		var start: Vector3 = segment["start"]
+		var finish: Vector3 = segment["end"]
+		var horizontal_start := Vector2(start.x, start.z)
+		var horizontal_finish := Vector2(finish.x, finish.z)
+		var horizontal_line := horizontal_finish - horizontal_start
+		if horizontal_line.length_squared() < 0.0001:
+			continue
+		var amount := clampf(
+			(horizontal_position - horizontal_start).dot(horizontal_line) / horizontal_line.length_squared(),
+			0.0,
+			1.0
+		)
+		var road_position := start.lerp(finish, amount)
+		var distance := horizontal_position.distance_to(Vector2(road_position.x, road_position.z))
+		if distance < nearest_distance:
+			var direction := Vector3(finish.x - start.x, 0.0, finish.z - start.z).normalized()
+			nearest = {
+				"position": road_position,
+				"direction": direction,
+				"distance": distance,
+			}
+			nearest_distance = distance
+	return nearest
+
+func _spawn_heading(direction: Vector3) -> float:
+	return atan2(-direction.x, -direction.z) if direction.length_squared() > 0.0001 else 0.0
 
 func _create_environment() -> void:
 	var world_environment := WorldEnvironment.new()
@@ -557,6 +622,7 @@ func _create_districts() -> void:
 					if row==1:
 						b.rotation.y = PI
 					add_child(b)
+					generated_building_count += 1
 					_register_exclusion_rect(b.position,Vector2(w,d)*0.5+Vector2.ONE*1.8,"building")
 					if style==1 and sz>d+10:
 						for r in range(3):

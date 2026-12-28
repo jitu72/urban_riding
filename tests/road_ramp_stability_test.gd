@@ -1,165 +1,182 @@
 extends SceneTree
 
-const ROAD_CLEARANCE := 0.745
-const TEST_SECONDS := 3.0
-const START := Vector3(-90.0, 1.3333 + ROAD_CLEARANCE, 210.0)
-const RAMP_START := Vector3(-110.0, 0.0, 190.0)
-const RAMP_SEAM := Vector3(-80.0, 2.0, 220.0)
-const RAMP_END := Vector3(-42.0, 6.0, 250.0)
+const PhysicsTestTrackScript = preload("res://tests/fixtures/physics_test_track.gd")
+const TEST_SECONDS := 8.0
+const HEIGHT_RANGE_LIMIT := 0.08
+const ANGULAR_SPEED_LIMIT := 0.5
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var scene := (load("res://scenes/main.tscn") as PackedScene).instantiate()
-	root.add_child(scene)
-	await process_frame
-	var vehicle := scene.get_node("AsterC100") as VehicleController
-	var user_args := OS.get_cmdline_user_args()
-	scene.call("_begin_drive")
-	vehicle.contact_monitor = true
-	vehicle.max_contacts_reported = 16
-	vehicle.set_physics_diagnostics_enabled(true)
-	vehicle.freeze = true
-	var tangent := (RAMP_SEAM - RAMP_START).normalized()
-	var right := tangent.cross(Vector3.UP).normalized()
-	var road_up := right.cross(tangent).normalized()
-	var road_basis := Basis(right, road_up, -tangent).orthonormalized()
-	PhysicsServer3D.body_set_state(
-		vehicle.get_rid(),
-		PhysicsServer3D.BODY_STATE_TRANSFORM,
-		Transform3D(road_basis, START)
-	)
-	vehicle.linear_velocity = tangent * 16.7
-	vehicle.angular_velocity = Vector3.ZERO
-	vehicle.freeze = false
-	vehicle.set_test_controls(0.0, 0.0, 0.0, false)
+	var track: Node3D = PhysicsTestTrackScript.new()
+	root.add_child(track)
+	await physics_frame
+	var fixture_vehicle := VehicleController.new()
+	root.add_child(fixture_vehicle)
+	fixture_vehicle.set_test_controls(0.0, 0.0, 0.0, false)
+	var fixture_start_position := Vector3(0.0, track.sample_surface_height(Vector3(0.0, 0.0, -160.0)) + 0.745, -160.0)
+	var fixture_start := Transform3D(Basis.IDENTITY, fixture_start_position)
+	_place_vehicle(fixture_vehicle, fixture_start, Vector3.ZERO)
+	for _step in range(Engine.physics_ticks_per_second):
+		await physics_frame
+	fixture_vehicle.linear_velocity = Vector3(0.0, 0.0, -16.7)
 	await physics_frame
 
-	var output_path := "user://road_ramp_stability_after.csv"
-	if not user_args.is_empty():
-		output_path = "user://" + user_args[0]
-	var log := FileAccess.open(output_path, FileAccess.WRITE)
-	if log == null:
-		push_error("Could not create ramp diagnostic: %s" % error_string(FileAccess.get_open_error()))
-		quit(1)
+	var fixture_result := await _measure_track_run(fixture_vehicle, track, TEST_SECONDS)
+	if not _assert_stable("controlled incline/decline/ramp/seam", fixture_result):
 		return
-	log.store_csv_line(PackedStringArray([
-		"elapsed_s", "x", "y", "z", "expected_road_y", "height_error",
-		"vx", "vy", "vz", "pitch_deg", "roll_deg", "angular_x", "angular_y", "angular_z", "grounded_wheels",
-		"active_contacts", "active_contact_names", "compression_fl", "compression_fr", "compression_rl", "compression_rr",
-		"force_fl_n", "force_fr_n", "force_rl_n", "force_rr_n",
-		"spring_fl_n", "spring_fr_n", "spring_rl_n", "spring_rr_n",
-		"damping_fl_n", "damping_fr_n", "damping_rl_n", "damping_rr_n",
-		"surface_fl", "surface_fr", "surface_rl", "surface_rr",
-		"extended_hit_fl", "extended_hit_fr", "extended_hit_rl", "extended_hit_rr",
-		"normal_fl_x", "normal_fl_y", "normal_fl_z",
-		"normal_fr_x", "normal_fr_y", "normal_fr_z",
-		"normal_rl_x", "normal_rl_y", "normal_rl_z",
-		"normal_rr_x", "normal_rr_y", "normal_rr_z",
-	]))
-	var error_min := INF
-	var error_max := -INF
+	print("PASS: controlled track over %.1f s; height range %.4f m, peak angular speed %.4f rad/s, minimum grounded wheels %d/4." % [
+		TEST_SECONDS,
+		fixture_result["height_range"],
+		fixture_result["peak_angular_speed"],
+		fixture_result["minimum_grounded_wheels"],
+	])
+
+	fixture_vehicle.set_test_controls(0.0, 0.0, 0.0, false)
+	var bump_start := Transform3D(
+		Basis.IDENTITY,
+		Vector3(0.0, track.sample_surface_height(Vector3(0.0, 0.0, -823.0)) + 0.745, -823.0)
+	)
+	_place_vehicle(fixture_vehicle, bump_start, Vector3.ZERO)
+	for _step in range(Engine.physics_ticks_per_second):
+		await physics_frame
+	fixture_vehicle.linear_velocity = Vector3(0.0, 0.0, -12.0)
+	await physics_frame
+	var bump_result := await _measure_track_run(fixture_vehicle, track, 3.0)
+	if not _assert_stable("controlled suspension bump", bump_result):
+		return
+	if not _expect(float(bump_result["peak_vertical_speed"]) < 4.0, "The controlled bump must not launch the vehicle."):
+		return
+	print("PASS: controlled bump; peak vertical speed %.3f m/s." % bump_result["peak_vertical_speed"])
+	fixture_vehicle.queue_free()
+	track.queue_free()
+	await process_frame
+
+	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(game)
+	await process_frame
+	var world := game.get_node("PortAsterWorld") as WorldGenerator
+	var vehicle := game.get_node("AsterC100") as VehicleController
+	var named_segments: Array[Dictionary] = []
+	for segment in world.road_segments:
+		if String(segment["name"]) == "Port Aster Link":
+			named_segments.append(segment)
+	if not _expect(not named_segments.is_empty(), "A current generated Port Aster Link route must exist."):
+		return
+	game.call("_begin_drive")
+	vehicle.set_test_controls(0.0, 0.0, 0.0, false)
+	var first_segment: Dictionary = named_segments[0]
+	var start: Vector3 = first_segment["start"]
+	var finish: Vector3 = first_segment["end"]
+	var direction := (finish - start).normalized()
+	var right := direction.cross(Vector3.UP).normalized()
+	var road_up := right.cross(direction).normalized()
+	var road_basis := Basis(right, road_up, -direction).orthonormalized()
+	var spawn_position := start + direction * 4.0 + Vector3.UP * 0.745
+	var road_spawn := Transform3D(road_basis, spawn_position)
+	_place_vehicle(vehicle, road_spawn, Vector3.ZERO)
+	for _step in range(Engine.physics_ticks_per_second):
+		await physics_frame
+	vehicle.linear_velocity = direction * 16.7
+	await physics_frame
+	await physics_frame
+	var road_result := await _measure_named_segment(vehicle, first_segment, 3.0)
+	if not _assert_stable("generated Port Aster Link", road_result):
+		return
+	print("PASS: generated route %s at 60 km/h; height range %.4f m, peak angular speed %.4f rad/s, minimum grounded wheels %d/4." % [
+		first_segment["name"],
+		road_result["height_range"],
+		road_result["peak_angular_speed"],
+		road_result["minimum_grounded_wheels"],
+	])
+	quit(0)
+
+func _place_vehicle(vehicle: VehicleController, transform: Transform3D, velocity: Vector3) -> void:
+	vehicle.freeze = true
+	vehicle.global_transform = transform
+	PhysicsServer3D.body_set_state(vehicle.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, transform)
+	vehicle.linear_velocity = velocity
+	vehicle.angular_velocity = Vector3.ZERO
+	vehicle.freeze = false
+
+func _measure_track_run(vehicle: VehicleController, track: Node3D, duration: float) -> Dictionary:
+	var height_min := INF
+	var height_max := -INF
 	var peak_vertical_speed := 0.0
 	var peak_angular_speed := 0.0
 	var minimum_grounded_wheels := 4
-	var steps := int(TEST_SECONDS * float(Engine.physics_ticks_per_second))
-	for step in range(steps):
+	var steps := int(duration * float(Engine.physics_ticks_per_second))
+	for _step in range(steps):
 		await physics_frame
-		var position := vehicle.global_position
-		var expected_y := _road_height_at(position)
-		var height_error := position.y - expected_y - ROAD_CLEARANCE
-		error_min = minf(error_min, height_error)
-		error_max = maxf(error_max, height_error)
+		var height_error: float = vehicle.global_position.y - track.sample_surface_height(vehicle.global_position) - 0.745
+		height_min = minf(height_min, height_error)
+		height_max = maxf(height_max, height_error)
 		peak_vertical_speed = maxf(peak_vertical_speed, absf(vehicle.linear_velocity.y))
 		peak_angular_speed = maxf(peak_angular_speed, vehicle.angular_velocity.length())
 		minimum_grounded_wheels = mini(minimum_grounded_wheels, vehicle.grounded_wheel_count)
-		var row := PackedStringArray([
-			"%.4f" % (float(step + 1) / float(Engine.physics_ticks_per_second)),
-			"%.5f" % position.x, "%.5f" % position.y, "%.5f" % position.z,
-			"%.5f" % expected_y, "%.5f" % height_error,
-			"%.5f" % vehicle.linear_velocity.x, "%.5f" % vehicle.linear_velocity.y, "%.5f" % vehicle.linear_velocity.z,
-			"%.4f" % rad_to_deg(vehicle.global_rotation.x), "%.4f" % rad_to_deg(vehicle.global_rotation.z),
-			"%.5f" % vehicle.angular_velocity.x, "%.5f" % vehicle.angular_velocity.y, "%.5f" % vehicle.angular_velocity.z,
-			str(vehicle.grounded_wheel_count), str(vehicle.get_colliding_bodies().size()),
-			";".join(_colliding_body_names(vehicle)),
-		])
-		for compression in vehicle.suspension_compressions:
-			row.append("%.5f" % compression)
-		for force in vehicle.suspension_forces:
-			row.append("%.3f" % force)
-		for force in vehicle.suspension_spring_forces:
-			row.append("%.3f" % force)
-		for force in vehicle.suspension_damping_forces:
-			row.append("%.3f" % force)
-		for surface_name in vehicle.suspension_surface_names:
-			row.append(surface_name)
-		row.append_array(_extended_ray_results(vehicle))
-		for normal in vehicle.suspension_normals:
-			row.append_array(PackedStringArray([
-				"%.4f" % normal.x, "%.4f" % normal.y, "%.4f" % normal.z,
-			]))
-		log.store_csv_line(row)
-	log.flush()
-	log.close()
-	print("Ramp seam trace: height-error range %.4f m, peak |vy| %.4f m/s, peak angular speed %.4f rad/s." % [
-		error_max - error_min,
-		peak_vertical_speed,
-		peak_angular_speed,
-	])
-	print("Minimum grounded wheels: %d/4." % minimum_grounded_wheels)
-	if error_max - error_min > 0.08 or peak_angular_speed > 0.5 or minimum_grounded_wheels < 4:
-		push_error("Ramp suspension stability regression: height range, angular speed, or wheel contact threshold exceeded.")
-		quit(1)
-		return
-	print("Saved ramp trace: %s" % ProjectSettings.globalize_path(output_path))
-	quit(0)
+	return {
+		"height_range": height_max - height_min,
+		"peak_vertical_speed": peak_vertical_speed,
+		"peak_angular_speed": peak_angular_speed,
+		"minimum_grounded_wheels": minimum_grounded_wheels,
+		"final_position": vehicle.global_position,
+		"final_compressions": vehicle.suspension_compressions,
+	}
 
-func _extended_ray_results(vehicle: VehicleController) -> PackedStringArray:
-	var results := PackedStringArray()
-	var space := vehicle.get_world_3d().direct_space_state
-	for anchor_offset in vehicle._wheel_positions:
-		var anchor: Vector3 = vehicle.global_transform * anchor_offset
-		var query := PhysicsRayQueryParameters3D.create(anchor, anchor + Vector3.DOWN * 2.0, 1)
-		query.exclude = [vehicle.get_rid()]
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
-			results.append("miss")
-		else:
-			var point: Vector3 = hit["position"]
-			var collider := hit["collider"] as Node3D
-			results.append("%.4f:%s@%.2f,%.2f,%.2f:%.2f" % [
-				anchor.distance_to(point),
-				str(collider.name),
-				collider.global_position.x,
-				collider.global_position.y,
-				collider.global_position.z,
-				point.y,
-			])
-	return results
+func _measure_named_segment(vehicle: VehicleController, segment: Dictionary, duration: float) -> Dictionary:
+	var start: Vector3 = segment["start"]
+	var finish: Vector3 = segment["end"]
+	var horizontal_start := Vector2(start.x, start.z)
+	var horizontal_line := Vector2(finish.x - start.x, finish.z - start.z)
+	var height_min := INF
+	var height_max := -INF
+	var peak_vertical_speed := 0.0
+	var peak_angular_speed := 0.0
+	var minimum_grounded_wheels := 4
+	var steps := int(duration * float(Engine.physics_ticks_per_second))
+	for _step in range(steps):
+		await physics_frame
+		var position := vehicle.global_position
+		var amount := clampf(
+			(Vector2(position.x, position.z) - horizontal_start).dot(horizontal_line) / horizontal_line.length_squared(),
+			0.0,
+			1.0
+		)
+		var expected_y := lerpf(start.y, finish.y, amount)
+		var height_error: float = position.y - expected_y - 0.745
+		height_min = minf(height_min, height_error)
+		height_max = maxf(height_max, height_error)
+		peak_vertical_speed = maxf(peak_vertical_speed, absf(vehicle.linear_velocity.y))
+		peak_angular_speed = maxf(peak_angular_speed, vehicle.angular_velocity.length())
+		minimum_grounded_wheels = mini(minimum_grounded_wheels, vehicle.grounded_wheel_count)
+	return {
+		"height_range": height_max - height_min,
+		"peak_vertical_speed": peak_vertical_speed,
+		"peak_angular_speed": peak_angular_speed,
+		"minimum_grounded_wheels": minimum_grounded_wheels,
+		"final_position": vehicle.global_position,
+		"final_compressions": vehicle.suspension_compressions,
+	}
 
-func _colliding_body_names(vehicle: VehicleController) -> PackedStringArray:
-	var names := PackedStringArray()
-	for body in vehicle.get_colliding_bodies():
-		names.append(body.name)
-	return names
+func _assert_stable(label: String, result: Dictionary) -> bool:
+	return _expect(
+		float(result["height_range"]) <= HEIGHT_RANGE_LIMIT
+		and float(result["peak_angular_speed"]) <= ANGULAR_SPEED_LIMIT
+		and int(result["minimum_grounded_wheels"]) == 4,
+		"%s failed: height range %.4f m, peak angular speed %.4f rad/s, grounded wheels %d/4, final position %s, compression %s." % [
+			label,
+			float(result["height_range"]),
+			float(result["peak_angular_speed"]),
+			int(result["minimum_grounded_wheels"]),
+			result["final_position"],
+			result["final_compressions"],
+		]
+	)
 
-func _road_height_at(position: Vector3) -> float:
-	var points := [RAMP_START, RAMP_SEAM, RAMP_END]
-	var closest_distance := INF
-	var nearest_height := 0.0
-	for index in range(points.size() - 1):
-		var start: Vector3 = points[index]
-		var finish: Vector3 = points[index + 1]
-		var line := finish - start
-		var horizontal_position := Vector2(position.x, position.z)
-		var horizontal_start := Vector2(start.x, start.z)
-		var horizontal_finish := Vector2(finish.x, finish.z)
-		var horizontal_line := horizontal_finish - horizontal_start
-		var amount := clampf((horizontal_position - horizontal_start).dot(horizontal_line) / horizontal_line.length_squared(), 0.0, 1.0)
-		var projected := horizontal_start.lerp(horizontal_finish, amount)
-		var distance := horizontal_position.distance_to(projected)
-		if distance < closest_distance:
-			closest_distance = distance
-			nearest_height = lerpf(start.y, finish.y, amount)
-	return nearest_height
+func _expect(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("FAIL: " + message)
+	quit(1)
+	return false

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.3 — Overhaul state and test foundations
+
+- Added controlled physics-test geometry and a generated-route stability probe,
+  replacing obsolete ramp coordinates without weakening test thresholds.
+- Fixed debug refresh, pause-reset and map-state restoration, saved vehicle
+  orientation recovery, save validation/backup recovery, simulation-time
+  telemetry, and camera recentering.
+- Persisted settings on change and made zero master volume produce silence.
+- Added focused state/save regressions, a seven-script aggregate test runner,
+  and updated graphical gameplay evidence.
+
 ## 0.1.2 — Suspension and cockpit refinement
 
 - Fixed suspension damping velocity sampling on rotated/slope surfaces,

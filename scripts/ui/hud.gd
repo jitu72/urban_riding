@@ -129,7 +129,7 @@ func show_map(roads: Array[PackedVector3Array], player_position: Vector3, headin
 	map.custom_minimum_size = Vector2(500, 300)
 	map.update_map(roads, player_position, heading)
 	_page_content.add_child(map)
-	_add_page_button("CLOSE MAP", "resume")
+	_add_page_button("CLOSE MAP", "close_map")
 
 func show_credits() -> void:
 	_show_page("CREDITS", "AN ORIGINAL CITY. A NEW WAY TO DRIVE.", [])
@@ -184,8 +184,11 @@ func get_settings() -> Dictionary:
 
 func restore_settings(settings: Dictionary) -> void:
 	for key in _settings:
-		if settings.has(key):
+		if settings.has(key) and typeof(settings[key]) == typeof(_settings[key]):
 			_settings[key] = settings[key]
+	if _settings["resolution"] not in ["1600 x 900", "1920 x 1080"]:
+		_settings["resolution"] = "1600 x 900"
+	_settings["volume"] = clampf(float(_settings["volume"]), 0.0, 1.0)
 	_emit_settings()
 
 func _build_gameplay_hud() -> void:

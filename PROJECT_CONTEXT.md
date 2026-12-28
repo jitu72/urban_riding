@@ -25,24 +25,24 @@ integrated graphics.
 
 ## Verified status
 
-The critical driving and environment fixes are implemented and regression
-tested: seeded road-clear vegetation placement, chunked trunk collision,
-automatic forward/reverse shifting, and mass-tuned raycast suspension. A
-follow-up physics trace found and fixed an incorrect coordinate conversion in
-the suspension damper's point-velocity query. The ramp regression now stays
-within 0.025 m of the road profile at 60 km/h, retains all four wheel contacts,
-and peaks at 0.217 rad/s angular speed; the prior trace lost contacts and
-reached 2.006 rad/s. Four vegetation seeds produce zero placement violations,
-reverse tests include uphill driving, and tree impacts cover 10-100 km/h.
+The existing driving/environment fixes remain verified: seeded road-clear
+vegetation placement, chunked trunk collision, automatic forward/reverse
+shifting, and mass-tuned raycast suspension. On the overhaul feature branch,
+F3 refresh, pause reset, map state restoration, save backup recovery and
+validation, saved orientation restoration, simulation-delta telemetry,
+camera recentering, and settings persistence/zero-volume mute have focused
+regressions. Obsolete ramp coordinates were replaced by a controlled fixture
+and a current named-road trace; the fixture reported 0.0206 m height range,
+0.0764 rad/s peak angular speed, and 4/4 grounded wheels at its tested speed.
 See `docs/TEST_RESULTS.md` for measured results and remaining coverage limits.
 
-A fresh graphical run on the local AMD Radeon integrated GPU using Godot 4.7.2
-/ Mesa Compatibility rendering captured 1600x900 cockpit and driving frames.
-The latest warmed-up sample measured 58.5 FPS average, 16.67 ms p95 frame
-time, 296 draw calls, and 1.24 ms physics time, versus the previous single-run
-sample's 58.7 FPS, 284 draw calls, and 1.15 ms physics time. These local,
-display-refresh-limited measurements are observations, not a platform-wide
-performance guarantee.
+A post-fix graphical run on the local AMD Radeon integrated GPU using Godot
+4.7.2 / Mesa Compatibility rendering captured and inspected a 3072x1728
+downtown frame. It measured 60.0 FPS average, 16.67 ms p95 frame time, 419
+draw calls, and 1.94 ms physics time. This is a single display-limited
+observation, not a platform-wide performance guarantee. Older 1600x900
+cockpit captures and their historical performance samples remain in
+`docs/TEST_RESULTS.md`.
 
 ## Known gaps
 
@@ -53,9 +53,11 @@ but not every road-segment seam, vehicle configuration, or high-speed turn.
 There is no moving traffic simulation, route navigation, audio system, vehicle
 damage, or vehicle collection yet. World streaming is not implemented;
 collision-chunk toggling is tested, but not real chunk unloading and reloading.
-Weather, traffic signals, settings, save recovery, input accessibility,
-performance profiles, and release exports need further implementation and
-verification.
+Settings persistence and zero-volume mute now have focused coverage, but
+individual resolution/fullscreen/VSync, time/weather, graphics, and controller
+controls still need verification. Save recovery has focused tests; malformed
+and unsafe-transform edge cases, input accessibility, traffic signals,
+performance profiles, assets, and release exports remain open.
 
 ## Continue from here
 
