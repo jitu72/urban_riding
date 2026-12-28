@@ -1,7 +1,5 @@
-extends Node3D
+extends MapWorld
 class_name WorldGenerator
-
-signal conditions_changed(time_hours: float, weather: String)
 
 const CITY_SEED := 4078
 const ASPHALT := Color("30383b")
@@ -22,7 +20,6 @@ const DISTRICTS := [
 	{"name": "SUNSET COAST", "center": Vector2(375, 260), "radius": 130.0, "style": 5},
 ]
 
-var road_graph: Array[PackedVector3Array] = []
 var road_segments: Array[Dictionary] = []
 var landmarks: Array[Dictionary] = []
 var generation_seed := CITY_SEED
@@ -30,11 +27,6 @@ var vegetation_positions: Array[Vector3] = []
 var vegetation_scales: Array[float] = []
 var active_tree_collision_count := 0
 var generated_building_count := 0
-var time_of_day := 16.4
-var cycle_enabled := true
-var cycle_speed := 1.0
-var weather := "CLEAR"
-var follow_target: Node3D
 var _rng := RandomNumberGenerator.new()
 var _environment: Environment
 var _sun: DirectionalLight3D
@@ -115,6 +107,15 @@ func district_at(position: Vector3) -> String:
 			closest = String(district["name"])
 			closest_distance = distance
 	return String(DISTRICTS[_neighborhood(position)].name) if closest=="PORT ASTER OUTSKIRTS" and absf(position.x)<510 and absf(position.z)<535 else closest
+
+func get_map_bounds() -> Rect2:
+	return Rect2(-600.0, -600.0, 1200.0, 1200.0)
+
+func get_default_spawn_transform() -> Transform3D:
+	return Transform3D(Basis.IDENTITY, Vector3(0.0, 0.82, 7.0))
+
+func get_start_locations() -> Array[Dictionary]:
+	return [{"name": "CENTRAL HEIGHTS", "transform": get_default_spawn_transform()}]
 
 func get_safe_vehicle_spawn_transform(requested_position: Vector3, requested_yaw: float) -> Transform3D:
 	var requested_spawn := _nearest_road_spawn(requested_position)

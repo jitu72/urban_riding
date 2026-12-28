@@ -54,6 +54,7 @@ var _applied_handbrake_force := 0.0
 var _transmission_drive_input := 0.0
 var _transmission_drive_direction := 0.0
 var _pending_reset := false
+var _pending_reset_transform := Transform3D(Basis.IDENTITY, Vector3(0.0, 0.82, 0.0))
 var _physics_diagnostics_enabled := false
 var _physics_debug_enabled := false
 var _physics_debug_mesh: ImmediateMesh
@@ -149,7 +150,7 @@ func _physics_process(delta: float) -> void:
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if _pending_reset:
-		state.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.82, 0.0))
+		state.transform = _pending_reset_transform
 		state.linear_velocity = Vector3.ZERO
 		state.angular_velocity = Vector3.ZERO
 		_pending_reset = false
@@ -456,12 +457,22 @@ func _signed_speed() -> float:
 	return linear_velocity.dot(-global_transform.basis.z)
 
 func reset_to_safe_position() -> void:
-	_pending_reset = true
-	if not is_inside_tree():
-		position = Vector3(0.0, 0.82, 0.0)
+	var world := get_tree().get_first_node_in_group("active_map_world") as MapWorld if is_inside_tree() else null
+	var spawn_transform := (
+		world.get_safe_vehicle_spawn_transform(global_position, global_rotation.y)
+		if world != null
+		else Transform3D(Basis.IDENTITY, Vector3(0.0, 0.82, 0.0))
+	)
+	reset_to_transform(spawn_transform)
+
+func reset_to_transform(spawn_transform: Transform3D) -> void:
+	_pending_reset_transform = spawn_transform
+	if is_inside_tree():
+		_pending_reset = true
+	else:
+		global_transform = spawn_transform
 		linear_velocity = Vector3.ZERO
 		angular_velocity = Vector3.ZERO
-		_pending_reset = false
 
 func set_paint(color: Color) -> void:
 	paint_color = color

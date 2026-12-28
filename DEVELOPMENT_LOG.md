@@ -1,5 +1,32 @@
 # urban_riding Development Log
 
+## 2026-12-28 — Shared maps and Hatirjheel integration milestone
+
+- Added `MapWorld`, data-driven `MapDefinition` resources, runtime map
+  selection/switching, map-aware HUD/minimap, and independent map profile paths.
+  Port Aster continues using its original save path.
+- Integrated the OSM-derived Hatirjheel roads, building outlines, water,
+  greenery, map atlas, and shoreline mask. Added the ODbL notice and visible
+  in-game attribution.
+- Added sampled, eased elevations and matching deck/rail collision to
+  bridge-tagged roads. Heights are gameplay estimates, not surveyed elevations.
+- Added a procedural Dhaka tea stall, Bangla signs, parked CNG/rickshaw/bus
+  examples, pedestrian figures, an amphitheatre fountain, and a simple
+  water-mask-bounded water-taxi shuttle. Added moving CNG, cycle-rickshaw, and
+  bus actors on selected mapped routes with left-hand lane offsets; they do
+  not yet handle intersections, collision, signals, or avoidance.
+- Added `tests/multimap_integration_test.gd` for independent profiles,
+  switching, both-map driving, paused switching, and bridge collision.
+- Verified Godot 4.7.2 headless import/parse and the integration test. The
+  player moved 5.2 m in Port Aster and 6.2 m in Hatirjheel; four repeated map
+  switches passed; a 3.81 m Modhubag deck was hit by the matching collider.
+- Captured and inspected rendered 3072x1728 Port Aster and 1600x900 Hatirjheel
+  gameplay frames on the AMD Radeon integrated GPU. The Hatirjheel frame shows
+  the map and OSM credit but the streetscape remains sparse and low-detail.
+- Still open: Bangla glyph verification, night/monsoon screenshots, complete
+  bridge/road continuity, traffic interactions/signals, route navigation,
+  audio, and Hatirjheel GPU profiling.
+
 ## 2026-12-28 — Overhaul core-state and physics-test milestone
 
 - Replaced ramp checks tied to obsolete world coordinates with a deterministic

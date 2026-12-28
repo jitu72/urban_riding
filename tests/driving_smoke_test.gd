@@ -58,9 +58,16 @@ func _run() -> void:
 		return
 
 	vehicle.set_test_controls(0.0, 0.0, 0.0, false)
+	var expected_reset_transform := world.get_safe_vehicle_spawn_transform(
+		vehicle.global_position,
+		vehicle.global_rotation.y
+	)
 	vehicle.reset_to_safe_position()
 	await physics_frame
-	if not _expect(vehicle.global_position.distance_to(Vector3(0, 0.82, 0)) < 0.2, "Vehicle recovery must return to the safe spawn."):
+	if not _expect(
+		vehicle.global_position.distance_to(expected_reset_transform.origin) < 0.2,
+		"Vehicle recovery must return to the nearest map-safe spawn."
+	):
 		return
 	if not _expect(vehicle.linear_velocity.length() < 0.1, "Vehicle recovery must clear velocity."):
 		return

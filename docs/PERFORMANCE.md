@@ -72,3 +72,20 @@ multi-location measurements.
 Measure startup time and steady-state frame pacing separately, repeat runs in
 Central Heights and the peripheral districts, and profile shadow passes before
 increasing city geometry density.
+
+## Multi-map captures
+
+After integrating Hatirjheel, actual gameplay captures on the local AMD Radeon
+integrated GPU (Godot 4.7.2, Mesa 26.3.2, GL Compatibility) reported:
+
+| Map / capture | Resolution | Average FPS | p95 frame time | Draw calls | Physics |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Port Aster, downtown drive test | 3072x1728 | 60.0 | 16.67 ms | 443 | 1.57 ms |
+| Hatirjheel, Banasree start | 1600x900 | 59.8 | 16.67 ms | 319 | 1.12 ms |
+
+Each is one display-limited capture, at different resolutions and locations;
+they are not a controlled comparison or a guarantee for other integrated
+GPUs. A Hatirjheel capture near the denser city blocks reported 763 draw calls
+and 18.06 ms p95, showing that chunk density and capture location materially
+affect rendering cost. Repeat captures across districts and nighttime/rain
+conditions before claiming a stable performance profile.

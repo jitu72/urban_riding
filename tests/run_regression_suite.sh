@@ -11,6 +11,7 @@ fi
 
 tests=(
 	overhaul_state_regression_test.gd
+	multimap_integration_test.gd
 	save_recovery_test.gd
 	vehicle_regression_test.gd
 	road_ramp_stability_test.gd

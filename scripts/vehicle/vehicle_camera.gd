@@ -118,3 +118,10 @@ func cycle_camera() -> void:
 
 func look_behind(duration: float) -> void:
 	_look_back_timer = duration
+
+func reset_orbit() -> void:
+	_yaw = 0.0
+	_pitch = -8.0
+	_camera_idle_time = recenter_delay
+	_look_back_timer = 0.0
+	_reverse_camera = false

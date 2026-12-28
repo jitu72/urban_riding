@@ -11,6 +11,14 @@ const PRIMARY := Color("f2f4f3")
 const SECONDARY := Color("a4afb5")
 const ACCENT := Color("38c8b5")
 const AMBER := Color("ffab40")
+const DEFAULT_SETTINGS := {
+	"metric": true,
+	"cycle": true,
+	"shake": true,
+	"fullscreen": false,
+	"resolution": "1600 x 900",
+	"volume": 0.8,
+}
 
 var _root: Control
 var _gameplay_layer: Control
@@ -22,6 +30,7 @@ var _district_label: Label
 var _time_label: Label
 var _weather_label: Label
 var _hint_label: Label
+var _attribution_label: Label
 var _minimap: CityMinimap
 var _save_label: Label
 var _debug_label: Label
@@ -43,10 +52,11 @@ func _ready() -> void:
 	add_child(_root)
 	_build_gameplay_hud()
 
-func show_main_menu() -> void:
+func show_main_menu(map_name: String = "PORT ASTER") -> void:
 	_show_gameplay(false)
-	_show_page("URBAN RIDING", "PORT ASTER  /  FREE-ROAM DRIVING", [
+	_show_page("URBAN RIDING", map_name + "  /  FREE-ROAM DRIVING", [
 		["FREE DRIVE", "free_drive"],
+		["CHANGE MAP", "map_select"],
 		["GARAGE", "garage"],
 		["SETTINGS", "settings"],
 		["CREDITS", "credits"],
@@ -54,11 +64,12 @@ func show_main_menu() -> void:
 	])
 	_add_page_footer("0.1.0  |  OFFLINE SINGLE-PLAYER")
 
-func show_pause_menu() -> void:
+func show_pause_menu(map_name: String = "PORT ASTER") -> void:
 	_show_gameplay(true)
-	_show_page("PAUSED", "PORT ASTER", [
+	_show_page("PAUSED", map_name, [
 		["RESUME", "resume"],
 		["MAP", "map"],
+		["CHANGE MAP", "map_select"],
 		["GARAGE", "garage"],
 		["RESET VEHICLE", "reset"],
 		["CHANGE TIME", "time"],
@@ -123,17 +134,36 @@ func show_settings() -> void:
 	_page_content.add_child(volume_row)
 	_add_page_button("BACK", "back")
 
-func show_map(roads: Array[PackedVector3Array], player_position: Vector3, heading: Vector3) -> void:
-	_show_page("PORT ASTER", "CITY ROAD NETWORK  /  NORTH UP", [])
+func show_map(
+	map_name: String,
+	roads: Array[PackedVector3Array],
+	player_position: Vector3,
+	heading: Vector3,
+	map_bounds: Rect2,
+	map_atlas: Texture2D
+) -> void:
+	_show_page(map_name, "CITY MAP  /  NORTH UP", [])
 	var map := CityMinimap.new()
 	map.custom_minimum_size = Vector2(500, 300)
-	map.update_map(roads, player_position, heading)
+	map.full = true
+	map.update_map(roads, player_position, heading, map_bounds, map_atlas)
 	_page_content.add_child(map)
 	_add_page_button("CLOSE MAP", "close_map")
 
+func show_map_selector(map_options: Array[Dictionary], active_map_id: StringName, from_pause: bool) -> void:
+	var return_label := "Return to pause menu" if from_pause else "Return to main menu"
+	_show_page("SELECT MAP", "MAPS SAVE THEIR VEHICLE STATE INDEPENDENTLY", [])
+	for option in map_options:
+		var map_id := String(option["id"])
+		var label := String(option["name"])
+		if map_id == String(active_map_id):
+			label += "  •  CURRENT"
+		_add_page_button(label, "switch_map:" + map_id)
+	_add_page_button(return_label, "map_select_back")
+
 func show_credits() -> void:
 	_show_page("CREDITS", "AN ORIGINAL CITY. A NEW WAY TO DRIVE.", [])
-	_add_page_text("Created for urban_riding.\nThe city, vehicle geometry, materials and code in this initial vertical slice are generated in Godot.\nOpenLiberty informed broad technical research only; no source files or game assets were copied.", SECONDARY, 16)
+	_add_page_text("Created for urban_riding.\nThe city, vehicle geometry, materials and code in this initial vertical slice are generated in Godot.\nHatirjheel geography © OpenStreetMap contributors, adapted under ODbL 1.0.\nOpenLiberty informed broad technical research only; no source files or game assets were copied.", SECONDARY, 16)
 	_add_page_button("BACK", "back")
 
 func set_telemetry(speed_kmh: float, rpm: float, gear: String) -> void:
@@ -153,9 +183,19 @@ func set_location(district: String, time_hours: float, weather: String) -> void:
 	if is_instance_valid(_weather_label):
 		_weather_label.text = weather
 
-func set_map(roads: Array[PackedVector3Array], position: Vector3, heading: Vector3) -> void:
+func set_map_attribution(map_id: StringName) -> void:
+	if is_instance_valid(_attribution_label):
+		_attribution_label.visible = map_id == &"hatirjheel_dhaka"
+
+func set_map(
+	roads: Array[PackedVector3Array],
+	position: Vector3,
+	heading: Vector3,
+	map_bounds: Rect2,
+	map_atlas: Texture2D
+) -> void:
 	if is_instance_valid(_minimap):
-		_minimap.update_map(roads, position, heading)
+		_minimap.update_map(roads, position, heading, map_bounds, map_atlas)
 
 func set_playing(playing: bool) -> void:
 	_show_gameplay(playing)
@@ -182,7 +222,9 @@ func set_debug_stats(text_value: String) -> void:
 func get_settings() -> Dictionary:
 	return _settings.duplicate(true)
 
-func restore_settings(settings: Dictionary) -> void:
+func restore_settings(settings: Dictionary, reset_to_defaults: bool = false) -> void:
+	if reset_to_defaults:
+		_settings = DEFAULT_SETTINGS.duplicate(true)
 	for key in _settings:
 		if settings.has(key) and typeof(settings[key]) == typeof(_settings[key]):
 			_settings[key] = settings[key]
@@ -202,6 +244,17 @@ func _build_gameplay_hud() -> void:
 	_minimap.anchor_bottom = 1.0
 	_minimap.custom_minimum_size = Vector2(218, 218)
 	_gameplay_layer.add_child(_minimap)
+	_attribution_label = _anchored_label(
+		"© OpenStreetMap contributors  /  ODbL 1.0",
+		Vector2(0.0, 1.0),
+		Vector2(0.0, 1.0),
+		Vector2(36, -26),
+		Vector2(360, -4),
+		10,
+		SECONDARY
+	)
+	_attribution_label.visible = false
+	_gameplay_layer.add_child(_attribution_label)
 
 	_district_label = _anchored_label("CENTRAL HEIGHTS", Vector2(0.5, 0.0), Vector2(0.5, 0.0), Vector2(-270, 34), Vector2(270, 68), 22, PRIMARY)
 	_gameplay_layer.add_child(_district_label)
