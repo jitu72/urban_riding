@@ -11,6 +11,10 @@ runtime. No third-party game assets are bundled.
 | HUD, menus, minimap | `scripts/ui/hud.gd`, `scripts/ui/minimap.gd` | Godot UI nodes and drawing code |
 | Hatirjheel roads, buildings, water, parks, lamps, trees | `assets/maps/hatirjheel/dhaka.json`, `atlas.png`, `lake.png` | Adapted OpenStreetMap database and derived map images, ODbL 1.0; see `assets/maps/hatirjheel/MAP_LICENSE.md` |
 | Hatirjheel local props and landmarks | `scripts/world/hatirjheel_world.gd` | Original procedural tea stall, local vehicle props, signboards, people, fountain, and water taxi |
+| Tideway Keys roads, buildings, vegetation, water mask, and atlas | `assets/maps/tideway_keys/` | Original fictional map data and generated map images from the supplied Tideway Keys package; no separate redistribution grant identified, kept local |
+| Tideway Keys procedural world | `scripts/world/tideway_world.gd` | Adapted from the supplied urban_riding Tideway Keys package for the shared `MapWorld` interface |
+| Liberty City road data, atlas, and water mask | `maps/liberty_city/` | Local-only supplied navigation data; redistribution rights are unverified, so these files are Git-ignored and must be excluded from exports |
+| Liberty City procedural world | `scripts/world/liberty_city_world.gd` | Adapted for urban_riding from the supplied local package; map-data provenance and distribution rights remain under review |
 | Gameplay screenshot | `artifacts/screenshots/urban_riding_downtown_day.png` | Captured from the running game; generated development artifact |
 | Multi-map gameplay captures | `artifacts/screenshots/urban_riding_port_aster.png`, `urban_riding_hatirjheel_dhaka.png` | Captured from actual Port Aster and Hatirjheel gameplay for visual review |
 
@@ -21,3 +25,11 @@ The Hatirjheel geographic database is the exception to the procedural-only
 world-art baseline and carries its own ODbL attribution and share-alike terms.
 
 For research-only reference provenance, see `REFERENCE_ANALYSIS.md`.
+
+
+The local sources are urban_riding_Tideway_Keys/map and urban_riding_Liberty_City/map.
+No public download URL, named package author or redistribution license was supplied.
+Definitions record source file hashes. The shared island generator builds on the
+project's existing procedural rendering and supplied adapters.
+The Port Aster SVG is a plot of the project's generated road segments and widths.
+New screenshot evidence stays local. No external asset downloads were added.
