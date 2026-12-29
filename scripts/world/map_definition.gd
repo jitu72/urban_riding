@@ -59,3 +59,8 @@ func prepare() -> bool:
 			spawn_positions.append(start.transform.origin)
 		preview.free()
 	return not spawn_names.is_empty() and spawn_names.size() == spawn_positions.size()
+
+@export_group("Waterfront landmark")
+@export var has_ferris_wheel := false
+@export var wheel_position := Vector3.ZERO
+@export var wheel_yaw_degrees := 0.0

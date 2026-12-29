@@ -27,7 +27,9 @@ godot --path . -- --map=tideway_keys --start-driving
 ```
 
 Port Aster retains its existing profile; every other map uses a separate
-profile. Both supplied map datasets stay local pending redistribution review.
+profile. Every map features a procedurally generated, animated waterfront
+Ferris wheel with night LEDs; see [Ferris wheel](docs/FERRIS_WHEEL.md).
+Both supplied map datasets stay local pending redistribution review.
 See [installation and controls](docs/MAP_SYSTEM.md) and [adding maps](docs/ADDING_NEW_MAPS.md).
 To import extracted packages after the initial editor scan, run
 
@@ -67,6 +69,7 @@ godot --headless --path . --script res://tests/multimap_integration_test.gd
 godot --path . --script res://tests/vehicle_regression_test.gd
 godot --path . --script res://tests/road_ramp_stability_test.gd
 godot --path . --script res://tests/vehicle_cockpit_capture.gd
+godot --path . --script res://tests/ferris_wheel_test.gd
 ```
 
 The ramp and cockpit checks require graphical rendering. The cockpit test

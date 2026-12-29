@@ -18,3 +18,6 @@ atlas_path = "res://maps/liberty_city/atlas.png"
 data_sha256 = "50c2f7c2fa2169f89ad9d6d4203f3531b4f19304093c2d5371537c209e77fd6f"
 atlas_sha256 = "0bda2ba89a87586911e7cd771e76a92f4a0c4e537fb53e090a15a287b8f5c759"
 water_sha256 = "6e087268dc94ce9c035c7a911386d0cc9195f631cf86fc28f0f83d64148d6158"
+has_ferris_wheel = true
+wheel_position = Vector3(6651, 0, 1391)
+wheel_yaw_degrees = -45.0

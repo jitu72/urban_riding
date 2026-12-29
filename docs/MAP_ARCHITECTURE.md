@@ -39,6 +39,15 @@ To add another map, implement the `MapWorld` contract, create a
 assets and attribution. Current world node names include compatibility names
 for existing tests; unknown IDs use a generic map node name.
 
+## Waterfront landmark
+
+`MapDefinition` also exposes `has_ferris_wheel`, `wheel_position`, and
+`wheel_yaw_degrees`. When enabled, `MapWorld.configure()` instantiates
+`scenes/landmarks/FerrisWheel.tscn` at the configured transform. The wheel
+reads `MapWorld.time_of_day` for automatic night LEDs and is freed with its
+world on map switching. See `docs/FERRIS_WHEEL.md` for placement coordinates,
+exports, and LOD/collision details.
+
 Both supplied datasets stay local until redistribution
 rights are verified. See `LIBERTY_CITY_IMPORT.md`; do not commit its JSON,
 atlas, or water mask based only on the supplied package's presence.

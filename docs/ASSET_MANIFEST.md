@@ -6,6 +6,7 @@ runtime. No third-party game assets are bundled.
 | Asset group | Source | Origin |
 | --- | --- | --- |
 | ASTER C100 exterior, cabin, lights, wheels | `scripts/vehicle/vehicle_visuals.gd` | Procedural meshes and materials authored for urban_riding |
+| Waterfront Ferris wheel, cabins, LEDs, collisions | `scripts/landmarks/ferris_wheel.gd`, `scenes/landmarks/FerrisWheel.tscn` | Original procedural meshes, shared material, LED shader and MultiMesh batches authored for urban_riding |
 | Buildings and facades | `scripts/world/building_factory.gd` | Procedural meshes generated from deterministic district seeds |
 | Roads, markings, street furniture, vegetation, landmarks, water | `scripts/world/world_generator.gd` | Procedural meshes, materials, shaders, and MultiMesh instances authored for urban_riding |
 | HUD, menus, minimap | `scripts/ui/hud.gd`, `scripts/ui/minimap.gd` | Godot UI nodes and drawing code |

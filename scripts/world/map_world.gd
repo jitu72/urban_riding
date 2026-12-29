@@ -13,6 +13,11 @@ var map_definition: MapDefinition
 
 func configure(definition: MapDefinition) -> bool:
 	map_definition = definition
+	if definition.has_ferris_wheel:
+		var wheel := preload("res://scenes/landmarks/FerrisWheel.tscn").instantiate() as Node3D
+		wheel.position = definition.wheel_position
+		wheel.rotation.y = deg_to_rad(definition.wheel_yaw_degrees)
+		add_child(wheel)
 	return true
 
 func get_map_bounds() -> Rect2:

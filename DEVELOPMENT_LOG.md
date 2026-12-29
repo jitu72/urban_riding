@@ -1,5 +1,27 @@
 # urban_riding Development Log
 
+## 2026-12-29 — Animated waterfront Ferris wheel
+
+- Built `scenes/landmarks/ferris_wheel.gd` and `FerrisWheel.tscn` as a reusable
+  procedural landmark with configurable radius, cabin count, period, lighting,
+  and LOD distance; added `has_ferris_wheel`, `wheel_position`, and
+  `wheel_yaw_degrees` exports to `MapDefinition` and instantiation in
+  `MapWorld.configure()`.
+- Implemented twin rims, spokes, lattice bracing, A-frame towers and hub,
+  boarding deck with railings, 20 colourful cabins, structural `BoxShape3D`
+  collisions on one `StaticBody3D`, cast shadows, 90-second delta rotation,
+  cabin counter-rotation, two-tier distance LOD, and an animated LED shader
+  plus night glow lights tied to `MapWorld.time_of_day`.
+- Placed and visually reviewed the wheel on all four maps. Liberty City's first
+  site between dense industrial towers was replaced with an open Little Bay
+  waterfront plot after rendered inspection.
+- Added `tests/ferris_wheel_test.gd` and ran it headless and graphically on the
+  AMD Radeon integrated GPU (Godot 4.7.2, Mesa GL Compatibility). Verified
+  rotation, upright cabins, footprint/sweep clearance, deck collision, night
+  LEDs, LOD, custom properties, day/night screenshots, and frame cost (~13
+  extra draw calls; ~16.7 ms/frame at 1600x900). The eight-script core
+  regression suite passed afterwards.
+
 ## 2026-12-28 — Shared maps and Hatirjheel integration milestone
 
 - Added `MapWorld`, data-driven `MapDefinition` resources, runtime map
