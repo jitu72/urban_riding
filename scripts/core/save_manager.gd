@@ -156,7 +156,7 @@ func _is_valid_state(state: Dictionary) -> bool:
 				continue
 			if typeof(settings[key]) != typeof(DEFAULT_SETTINGS[key]):
 				return false
-		if settings.has("resolution") and settings["resolution"] not in ["1600 x 900", "1920 x 1080"]:
+		if settings.has("resolution") and settings["resolution"] not in ["1280 x 720", "1366 x 768", "1600 x 900", "1920 x 1080"]:
 			return false
 		if settings.has("volume") and not (float(settings["volume"]) >= 0.0 and float(settings["volume"]) <= 1.0):
 			return false

@@ -444,18 +444,25 @@ func get_map_atlas() -> Texture2D:
 	return MAP_ATLAS
 
 func get_default_spawn_transform() -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, ANGLE), START)
+	var origin := START
+	if not road_graph.is_empty():
+		var road := _nearest_road_spawn(START)
+		if not road.is_empty():
+			origin.y += road.position.y
+	return Transform3D(Basis(Vector3.UP, ANGLE), origin)
 
 func get_start_locations() -> Array[Dictionary]:
 	var starts: Array[Dictionary] = []
 	for stop in STOPS:
 		starts.append({
 			"name": String(stop[0]),
-			"transform": Transform3D(Basis(Vector3.UP, float(stop[2])), stop[1]),
+			"transform": get_default_spawn_transform() if stop[1] == START else Transform3D(Basis(Vector3.UP, float(stop[2])), stop[1]),
 		})
 	return starts
 
 func get_safe_vehicle_spawn_transform(requested_position: Vector3, requested_yaw: float) -> Transform3D:
+	if not requested_position.is_finite() or in_water(requested_position):
+		return get_default_spawn_transform()
 	var requested_spawn := _nearest_road_spawn(requested_position)
 	if not requested_spawn.is_empty() and float(requested_spawn["distance"]) <= 42.0:
 		var road_position: Vector3 = requested_spawn["position"]

@@ -9,12 +9,17 @@ var weather := "CLEAR"
 var cycle_enabled := true
 var cycle_speed := 1.0
 var follow_target: Node3D
+var map_definition: MapDefinition
+
+func configure(definition: MapDefinition) -> bool:
+	map_definition = definition
+	return true
 
 func get_map_bounds() -> Rect2:
 	return Rect2(-600.0, -600.0, 1200.0, 1200.0)
 
 func get_map_atlas() -> Texture2D:
-	return null
+	return map_definition.map_atlas if map_definition else null
 
 func get_default_spawn_transform() -> Transform3D:
 	return Transform3D(Basis.IDENTITY, Vector3(0.0, 0.82, 7.0))
@@ -29,7 +34,7 @@ func district_at(_position: Vector3) -> String:
 	return "CITY"
 
 func in_water(_position: Vector3) -> bool:
-	return false
+	return not get_map_bounds().has_point(Vector2(_position.x, _position.z))
 
 func get_world_debug_stats() -> String:
 	return "MAP WORLD"
@@ -49,3 +54,7 @@ func cycle_weather() -> void:
 
 func cycle_time() -> void:
 	set_conditions(time_of_day + 5.5, weather)
+
+func prepare_spawn(position: Vector3) -> void:
+	if has_method("_refresh"):
+		call("_refresh", position)
