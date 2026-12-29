@@ -89,3 +89,31 @@ GPUs. A Hatirjheel capture near the denser city blocks reported 763 draw calls
 and 18.06 ms p95, showing that chunk density and capture location materially
 affect rendering cost. Repeat captures across districts and nighttime/rain
 conditions before claiming a stable performance profile.
+
+## Four-map measurements • 2026-12-29
+
+HP EliteBook 845 G8, Ryzen 5 PRO 5650U, 16 GB, AMD Radeon integrated
+graphics, Fedora, Mesa 26.3.2 OpenGL Compatibility and Godot 4.7.2.
+These are desktop gameplay observations. Other QA windows shared the GPU
+for part of the runs. They are unsuitable for comparing map complexity.
+
+The Tideway endurance run recorded 58.27 rendered FPS at 1600×900 over
+310.26 seconds, approximately 4.96 km across 24 different 200 m cells.
+It ran before the shared-generator refactor. The endurance harness counts
+18,000 physics ticks above 1 m/s, with repeated starts and steering changes.
+Distance integrates vehicle speed and excludes spawn jumps.
+
+Final GPU cycle-end Godot static allocation samples were 110.19, 93.64,
+93.64, 93.70 and 92.68 MB. The first four visits ended with 1,031 nodes.
+The final start was in a different district with 908 nodes. This sample
+showed no sustained increase. It does not measure all GPU or process memory.
+
+Low disables sun shadows and limits the camera to 450 m. Medium keeps
+145 m shadows, High extends them to 220 m, and Custom exposes shadow and
+view-distance switches. Test 1080p with the desired preset on an idle
+desktop before making a frame-rate commitment.
+
+The completed Liberty run used a compact 640×360 window after two
+interrupted desktop runs. It recorded 57.40 rendered FPS over 319.03 s,
+approximately 4.79 km and 15 cells. Both completed endurance runs exceeded
+five minutes of moving time. No 1080p FPS estimate is extrapolated.

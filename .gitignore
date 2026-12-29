@@ -3,4 +3,10 @@
 *.log
 dist/
 artifacts/screenshots/*.tmp
+/maps/liberty_city/
 
+/assets/maps/tideway_keys/
+/urban_riding_*/
+/Hatirjheel_GeoJSON/
+/scripts/world_v1/
+/artifacts/screenshots/multi_map/

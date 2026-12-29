@@ -1,10 +1,12 @@
 extends CanvasLayer
 class_name DrivingHud
 
+signal drive_requested(id: StringName, index: int, hour: int, weather: String)
 signal action_requested(action: String)
 signal paint_requested(color: Color)
 signal settings_requested(settings: Dictionary)
 
+const RESOLUTIONS := ["1280 x 720", "1366 x 768", "1600 x 900", "1920 x 1080"]
 const UI_BG := Color("101418")
 const PANEL_BG := Color("192127")
 const PRIMARY := Color("f2f4f3")
@@ -13,6 +15,7 @@ const ACCENT := Color("38c8b5")
 const AMBER := Color("ffab40")
 const DEFAULT_SETTINGS := {
 	"metric": true,
+	"quality": "Medium", "shadows": true, "far_view": true,
 	"cycle": true,
 	"shake": true,
 	"fullscreen": false,
@@ -38,6 +41,7 @@ var debug_visible := false
 var _page_content: VBoxContainer
 var _settings: Dictionary = {
 	"metric": true,
+	"quality": "Medium", "shadows": true, "far_view": true,
 	"cycle": true,
 	"shake": true,
 	"fullscreen": false,
@@ -52,24 +56,29 @@ func _ready() -> void:
 	add_child(_root)
 	_build_gameplay_hud()
 
-func show_main_menu(map_name: String = "PORT ASTER") -> void:
+func show_main_menu(map_name: String = "PORT ASTER", has_runway_sprint: bool = false) -> void:
 	_show_gameplay(false)
-	_show_page("URBAN RIDING", map_name + "  /  FREE-ROAM DRIVING", [
-		["FREE DRIVE", "free_drive"],
+	var actions := [
+		["CONTINUE DRIVING", "free_drive"],
+		["FREE DRIVE", "spawn_select"],
 		["CHANGE MAP", "map_select"],
 		["GARAGE", "garage"],
 		["SETTINGS", "settings"],
 		["CREDITS", "credits"],
 		["EXIT", "exit"],
-	])
+	]
+	if has_runway_sprint:
+		actions.insert(1, ["RUNWAY 36 SPRINT", "runway_sprint"])
+	_show_page("URBAN RIDING", map_name + "  /  FREE-ROAM DRIVING", actions)
 	_add_page_footer("0.1.0  |  OFFLINE SINGLE-PLAYER")
 
-func show_pause_menu(map_name: String = "PORT ASTER") -> void:
+func show_pause_menu(map_name: String = "PORT ASTER", has_runway_sprint: bool = false) -> void:
 	_show_gameplay(true)
-	_show_page("PAUSED", map_name, [
+	var actions := [
 		["RESUME", "resume"],
 		["MAP", "map"],
 		["CHANGE MAP", "map_select"],
+		["SELECT START LOCATION", "spawn_select"],
 		["GARAGE", "garage"],
 		["RESET VEHICLE", "reset"],
 		["CHANGE TIME", "time"],
@@ -77,7 +86,11 @@ func show_pause_menu(map_name: String = "PORT ASTER") -> void:
 		["SETTINGS", "settings"],
 		["SAVE DRIVE", "save"],
 		["MAIN MENU", "main_menu"],
-	])
+		["EXIT", "exit"],
+	]
+	if has_runway_sprint:
+		actions.insert(4, ["RUNWAY 36 SPRINT", "runway_sprint"])
+	_show_page("PAUSED", map_name, actions)
 
 func show_garage() -> void:
 	_show_page("GARAGE", "ASTER C100  /  COMPACT SPORT", [])
@@ -111,9 +124,20 @@ func show_settings() -> void:
 	_add_setting_toggle("24-minute day cycle", "cycle", "ON", "OFF")
 	_add_setting_toggle("Camera shake", "shake", "ON", "OFF")
 	_add_setting_toggle("Fullscreen", "fullscreen", "ON", "OFF")
+	_add_page_text("Graphics quality", SECONDARY, 14)
+	var presets := _choices(_page_content, ["Low", "Medium", "High", "Custom"])
+	presets.selected = ["Low", "Medium", "High", "Custom"].find(_settings.quality)
+	presets.item_selected.connect(func(index: int) -> void:
+		_settings.quality = presets.get_item_text(index)
+		_emit_settings()
+		show_settings()
+	)
+	if _settings.quality == "Custom":
+		_add_setting_toggle("Shadows", "shadows", "ON", "OFF")
+		_add_setting_toggle("Long draw distance", "far_view", "ON", "OFF")
 	var resolution_button := _make_button("Resolution: " + String(_settings["resolution"]))
 	resolution_button.pressed.connect(func() -> void:
-		_settings["resolution"] = "1920 x 1080" if _settings["resolution"] == "1600 x 900" else "1600 x 900"
+		_settings.resolution = RESOLUTIONS[(RESOLUTIONS.find(_settings.resolution) + 1) % RESOLUTIONS.size()]
 		show_settings()
 		_emit_settings()
 	)
@@ -121,6 +145,7 @@ func show_settings() -> void:
 	var volume_row := HBoxContainer.new()
 	var volume_label := _make_label("Master volume", 16, SECONDARY)
 	var volume := HSlider.new()
+	volume.custom_minimum_size.x = 215
 	volume.min_value = 0.0
 	volume.max_value = 1.0
 	volume.step = 0.05
@@ -140,26 +165,150 @@ func show_map(
 	player_position: Vector3,
 	heading: Vector3,
 	map_bounds: Rect2,
-	map_atlas: Texture2D
+	map_atlas: Texture2D,
+	positions := PackedVector3Array()
 ) -> void:
 	_show_page(map_name, "CITY MAP  /  NORTH UP", [])
 	var map := CityMinimap.new()
-	map.custom_minimum_size = Vector2(500, 300)
+	map.custom_minimum_size = Vector2(1260, 615)
+	map.markers = positions
 	map.full = true
 	map.update_map(roads, player_position, heading, map_bounds, map_atlas)
 	_page_content.add_child(map)
 	_add_page_button("CLOSE MAP", "close_map")
 
-func show_map_selector(map_options: Array[Dictionary], active_map_id: StringName, from_pause: bool) -> void:
+func show_map_selector(map_options: Array[Dictionary], active_map_id: StringName, from_pause: bool, error := "") -> void:
 	var return_label := "Return to pause menu" if from_pause else "Return to main menu"
-	_show_page("SELECT MAP", "MAPS SAVE THEIR VEHICLE STATE INDEPENDENTLY", [])
+	_show_page("SELECT MAP", error if error != "" else "CHOOSE YOUR ROUTE   /   SEPARATE SAVES FOR EACH WORLD", [])
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 40)
+	_page_content.add_child(columns)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(820, 620)
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	columns.add_child(scroll)
+	var detail := VBoxContainer.new()
+	detail.custom_minimum_size.x = 680
+	detail.add_theme_constant_override("separation", 14)
+	columns.add_child(detail)
+	var cards := VBoxContainer.new()
+	cards.add_theme_constant_override("separation", 9)
+	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(cards)
 	for option in map_options:
 		var map_id := String(option["id"])
 		var label := String(option["name"])
 		if map_id == String(active_map_id):
 			label += "  •  CURRENT"
-		_add_page_button(label, "switch_map:" + map_id)
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(735, 142)
+		card.add_theme_stylebox_override("panel", _panel_style(0.68))
+		cards.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		card.add_child(row)
+		var preview := TextureRect.new()
+		preview.custom_minimum_size = Vector2(150, 115)
+		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		if option.get("atlas") is Texture2D:
+			preview.texture = option["atlas"]
+		else:
+			preview.custom_minimum_size.x = 0
+		row.add_child(preview)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		details.add_child(_make_label(label, 18, PRIMARY))
+		var description := _make_label(String(option.get("description", "")), 15, SECONDARY)
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(description)
+		var bounds: Rect2 = option.get("bounds", Rect2())
+		var spawns: PackedStringArray = option.get("spawns", PackedStringArray())
+		var activities: PackedStringArray = option.get("activities", PackedStringArray())
+		var summary := "%s  /  %.0f × %.0f m  /  %d starts" % [
+			String(option.get("environment", "CITY")),
+			bounds.size.x,
+			bounds.size.y,
+			spawns.size(),
+		]
+		if not activities.is_empty():
+			summary += "  /  " + ", ".join(activities)
+		details.add_child(_make_label(summary, 13, ACCENT))
+		details.add_child(_make_label("Last location   /   " + String(option.last), 14, SECONDARY))
+		var select := _make_button("SELECT")
+		select.custom_minimum_size = Vector2(88, 42)
+		select.pressed.connect(_preview.bind(detail, option, true))
+		if map_id == String(active_map_id):
+			_preview(detail, option, false)
+			select.grab_focus.call_deferred()
+		row.add_child(select)
 	_add_page_button(return_label, "map_select_back")
+
+func _choices(parent: Control, values: PackedStringArray) -> OptionButton:
+	var choice := OptionButton.new()
+	choice.custom_minimum_size.y = 46
+	choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for value in values:
+		choice.add_item(value)
+	parent.add_child(choice)
+	return choice
+
+func _preview(panel: VBoxContainer, option: Dictionary, focus: bool) -> void:
+	for child in panel.get_children():
+		panel.remove_child(child)
+		child.queue_free()
+	panel.add_child(_make_label(option.name, 26, PRIMARY))
+	var map := CityMinimap.new()
+	map.full = true
+	map.markers = option.positions
+	map.preview = true
+	map.custom_minimum_size = Vector2(680, 355)
+	map.map_bounds = option.bounds
+	map.map_atlas = option.atlas
+	panel.add_child(map)
+	var spawn := _choices(panel, option.spawns)
+	spawn.selected = maxi(0, option.spawns.find(option.selected))
+	map.selected_marker = spawn.selected
+	spawn.item_selected.connect(func(index: int) -> void:
+		map.selected_marker = index
+		map.queue_redraw()
+	)
+	var row := HBoxContainer.new()
+	panel.add_child(row)
+	var hours := _choices(row, ["Saved time", "Dawn   06:00", "Noon   12:00", "Dusk   18:00", "Night   23:00"])
+	var weather := _choices(row, ["Saved weather", "Clear", "Overcast", "Rain", "Fog"])
+	var start := _make_button("START DRIVING")
+	start.add_theme_stylebox_override("normal", _button_style(Color("12655f")))
+	start.pressed.connect(func() -> void:
+		drive_requested.emit(option.id, spawn.selected, [-1, 6, 12, 18, 23][hours.selected],
+			["", "CLEAR", "OVERCAST", "RAIN", "FOG"][weather.selected])
+	)
+	panel.add_child(start)
+	if focus:
+		spawn.grab_focus()
+
+func show_loading(title: String, stage: String, fraction: float) -> void:
+	_show_gameplay(false)
+	_show_page(title, stage, [])
+	_page_layer.get_child(-2).color = Color("10181c")
+	var bar := ProgressBar.new()
+	bar.value = fraction * 100
+	_page_content.add_child(bar)
+
+func zoom_map(factor: float) -> void:
+	_minimap.zoom = clampf(_minimap.zoom * factor, 0.15, 1.2)
+	_minimap.queue_redraw()
+
+func show_spawn_selector(starts: Array[Dictionary], selected_name: String) -> void:
+	_show_page("SELECT START", "SAFE ROAD-SIDE LOCATIONS  /  SAVED PER MAP", [])
+	for index in range(starts.size()):
+		var label := String(starts[index]["name"])
+		if label == selected_name:
+			label += "  •  LAST USED"
+		_add_page_button(label, "spawn:%d" % index)
+	_add_page_button("BACK", "back")
 
 func show_credits() -> void:
 	_show_page("CREDITS", "AN ORIGINAL CITY. A NEW WAY TO DRIVE.", [])
@@ -228,8 +377,10 @@ func restore_settings(settings: Dictionary, reset_to_defaults: bool = false) -> 
 	for key in _settings:
 		if settings.has(key) and typeof(settings[key]) == typeof(_settings[key]):
 			_settings[key] = settings[key]
-	if _settings["resolution"] not in ["1600 x 900", "1920 x 1080"]:
+	if _settings["resolution"] not in RESOLUTIONS:
 		_settings["resolution"] = "1600 x 900"
+	if _settings.quality not in ["Low", "Medium", "High", "Custom"]:
+		_settings.quality = "Medium"
 	_settings["volume"] = clampf(float(_settings["volume"]), 0.0, 1.0)
 	_emit_settings()
 
@@ -319,7 +470,7 @@ func _show_page(title: String, subtitle: String, actions: Array) -> void:
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_page_layer.add_child(scrim)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(105, 86)
+	panel.position = Vector2(105, 60)
 	panel.custom_minimum_size = Vector2(490, 0)
 	panel.add_theme_stylebox_override("panel", _panel_style(0.97))
 	_page_layer.add_child(panel)
@@ -335,6 +486,8 @@ func _show_page(title: String, subtitle: String, actions: Array) -> void:
 	var sub := _make_label(subtitle, 13, ACCENT)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_page_content.add_child(sub)
+	panel.modulate.a = 0.55
+	panel.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_property(panel, "modulate:a", 1.0, 0.12)
 	var divider := ColorRect.new()
 	divider.custom_minimum_size.y = 2
 	divider.color = Color("38c8b5")
@@ -346,6 +499,8 @@ func _add_page_button(text_value: String, action: String) -> void:
 	var button := _make_button(text_value)
 	button.pressed.connect(func() -> void: action_requested.emit(action))
 	_page_content.add_child(button)
+	if _page_content.get_child_count() == 4:
+		button.grab_focus.call_deferred()
 
 func _add_page_text(text_value: String, color: Color, font_size: int) -> void:
 	var label := _make_label(text_value, font_size, color)
@@ -375,7 +530,8 @@ func _show_gameplay(visible_value: bool) -> void:
 func _make_button(text_value: String) -> Button:
 	var button := Button.new()
 	button.text = text_value
-	button.custom_minimum_size = Vector2(0, 48)
+	button.add_theme_stylebox_override("focus", _button_style(Color("165f60")))
+	button.custom_minimum_size = Vector2(0, 43)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_font_size_override("font_size", 17)
 	button.add_theme_color_override("font_color", PRIMARY)

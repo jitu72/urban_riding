@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="MapDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/map_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/liberty_city_world.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"liberty_city"
+display_name = "LIBERTY CITY"
+world_script = ExtResource("2")
+map_bounds = Rect2(3000, 800, 4800, 3600)
+description = "Explore the dense city centre, industrial docks and island crossings."
+environment_type = "URBAN ISLANDS"
+map_data_path = "res://maps/liberty_city/liberty.json"
+water_mask_path = "res://maps/liberty_city/lake.png"
+capture_filename = "urban_riding_liberty_city.png"
+atlas_path = "res://maps/liberty_city/atlas.png"
+data_sha256 = "50c2f7c2fa2169f89ad9d6d4203f3531b4f19304093c2d5371537c209e77fd6f"
+atlas_sha256 = "0bda2ba89a87586911e7cd771e76a92f4a0c4e537fb53e090a15a287b8f5c759"
+water_sha256 = "6e087268dc94ce9c035c7a911386d0cc9195f631cf86fc28f0f83d64148d6158"

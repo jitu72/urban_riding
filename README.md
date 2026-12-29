@@ -1,8 +1,8 @@
 # urban_riding
 
 An original offline driving sandbox built with Godot 4.x and GDScript. It
-currently contains two playable maps: Port Aster and Hatirjheel, Dhaka. This is
-a playable prototype, not a finished game.
+ships with Port Aster and Hatirjheel (Dhaka). Tideway Keys and Liberty City
+use optional local packages. This is a playable prototype, not a finished game.
 
 ## Run
 
@@ -12,7 +12,7 @@ Open the project in Godot 4.7 or later, or launch it from a terminal:
 godot --path .
 ```
 
-Press **Drive** in the main menu. For an immediate driving session:
+Choose **Continue Driving** to restore the current profile, or **Free Drive** to choose a start. For an immediate driving session:
 
 ```sh
 godot --path . -- --start-driving
@@ -23,9 +23,20 @@ Choose **Change Map** in the menu or pause screen. To launch a specific map:
 ```sh
 godot --path . -- --map=hatirjheel_dhaka --start-driving
 godot --path . -- --map=port_aster --start-driving
+godot --path . -- --map=tideway_keys --start-driving
 ```
 
-Port Aster retains its existing profile; Hatirjheel uses a separate profile.
+Port Aster retains its existing profile; every other map uses a separate
+profile. Both supplied map datasets stay local pending redistribution review.
+See [installation and controls](docs/MAP_SYSTEM.md) and [adding maps](docs/ADDING_NEW_MAPS.md).
+To import extracted packages after the initial editor scan, run
+
+```sh
+godot --headless --path . --script res://tools/import_local_maps.gd
+godot --headless --path . --editor --quit
+godot --path . -- --map=liberty_city --start-driving
+```
+
 Hatirjheel's OSM-derived data is licensed under ODbL 1.0; retain the
 attribution in `assets/maps/hatirjheel/MAP_LICENSE.md`.
 When exporting, include `assets/maps/hatirjheel/dhaka.json` in the
@@ -68,7 +79,8 @@ godot --path . -- --start-driving --drive-test --capture
 
 The capture is written to `artifacts/screenshots/urban_riding_downtown_day.png`.
 See `docs/MULTI_MAP_REQUIREMENTS.md` for feature status,
-`docs/MAP_ARCHITECTURE.md` for the shared map contract,
+`docs/MAP_ARCHITECTURE.md` for the shared map contract and
+`docs/LIBERTY_CITY_IMPORT.md` for local Liberty City data handling,
 `docs/GAMEPLAY_TEST_RESULTS.md` and `docs/PERFORMANCE.md` for checks and
 limitations, `docs/ASSET_MANIFEST.md` for asset provenance,
 `PROJECT_CONTEXT.md` for current scope, and `DEVELOPMENT_LOG.md` for progress.

@@ -3,8 +3,9 @@
 ## Project
 
 **urban_riding** is an original, offline open-world driving sandbox made with
-Godot 4.x and GDScript. It now contains two maps: the original Port Aster
-prototype and Hatirjheel, Dhaka, built from an adapted OSM geographic database.
+Godot 4.x and GDScript. Port Aster and the OSM-derived Hatirjheel district ship with
+the project. Tideway Keys and Liberty City are selectable with their local
+packages installed. See docs/MAP_SYSTEM.md and docs/MAP_INTEGRATION_REPORT.md.
 The game uses GL Compatibility to support integrated graphics.
 
 ## Current implementation
@@ -69,7 +70,7 @@ vehicle damage, and vehicle collection are absent. The water taxi is a simple
 visual shuttle. World streaming is not implemented; collision-chunk toggling is
 tested, but not real chunk unloading and reloading.
 
-Headless tests cover both maps and repeated switching, and rendered
+Headless tests cover four maps and repeated switching, and rendered
 Port Aster/Hatirjheel captures have been inspected. Hatirjheel remains visually
 sparse; Bangla glyph quality, night/rain appearance, and target-GPU performance
 still need verification. Settings persistence and zero-volume mute have focused
@@ -80,7 +81,7 @@ performance profiles, and release exports remain open.
 
 ## Continue from here
 
-Preserve both playable maps and their original content; extend them
+Preserve all playable maps and their original content; extend them
 incrementally. First check `DEVELOPMENT_LOG.md`, `docs/MULTI_MAP_REQUIREMENTS.md`,
 `docs/GAMEPLAY_TEST_RESULTS.md`, `docs/PERFORMANCE.md`, and the current Git
 worktree. After each substantial implementation milestone, record what changed

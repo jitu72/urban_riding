@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased • Four-map integration
+
+- Added verified local imports for Tideway Keys and Liberty City and shared streamed scenery.
+- Added start previews, weather and time selection, graphics presets and per-map saves.
+- Fixed Hatirjheel bridge placement, edge minimap positioning and window resizing.
+- Added headless and GPU regression scripts, including the runway sprint.
+
 ## 0.1.3 — Overhaul state and test foundations
 
 - Added controlled physics-test geometry and a generated-route stability probe,

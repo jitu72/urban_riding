@@ -467,6 +467,14 @@ func reset_to_safe_position() -> void:
 
 func reset_to_transform(spawn_transform: Transform3D) -> void:
 	_pending_reset_transform = spawn_transform
+	if freeze:
+		transmission_state = TransmissionState.FORWARD
+		_shift_elapsed = 0.0
+		_pending_reset = false
+		global_transform = spawn_transform
+		linear_velocity = Vector3.ZERO
+		angular_velocity = Vector3.ZERO
+		return
 	if is_inside_tree():
 		_pending_reset = true
 	else:

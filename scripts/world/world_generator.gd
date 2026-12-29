@@ -118,6 +118,8 @@ func get_start_locations() -> Array[Dictionary]:
 	return [{"name": "CENTRAL HEIGHTS", "transform": get_default_spawn_transform()}]
 
 func get_safe_vehicle_spawn_transform(requested_position: Vector3, requested_yaw: float) -> Transform3D:
+	if not requested_position.is_finite() or in_water(requested_position):
+		return get_default_spawn_transform()
 	var requested_spawn := _nearest_road_spawn(requested_position)
 	var fallback_spawn := _nearest_road_spawn(Vector3(0.0, 0.0, 7.0))
 	if fallback_spawn.is_empty():

@@ -153,3 +153,11 @@ dynamic traffic, audio, navigation, richer gameplay and settings/save handling;
 expand automated tests, measure performance across representative scenes, and
 verify release/export setup. See `PROJECT_CONTEXT.md` for current scope and
 known gaps.
+
+## 2026-12-29 • Map integration
+
+Extended the in-progress registry, consolidated island geometry, isolated
+local assets and added selection, spawn previews and recovery checks.
+Graphical QA exposed a bridge deck over the Hatirjheel start and an ignored
+window resize. Both were corrected and recaptured. Repeated switching and
+a separate process restart passed. See docs/MAP_INTEGRATION_REPORT.md.

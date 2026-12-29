@@ -120,6 +120,8 @@ func look_behind(duration: float) -> void:
 	_look_back_timer = duration
 
 func reset_orbit() -> void:
+	_camera_initialized = false
+	_last_forward_speed = 0.0
 	_yaw = 0.0
 	_pitch = -8.0
 	_camera_idle_time = recenter_delay

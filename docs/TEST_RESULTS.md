@@ -209,3 +209,51 @@ detail; this is functional gameplay evidence, not completion of the art goal.
 This is one display-limited capture, not a repeated or hardware-wide
 performance result. Compared with the old dark 22:54 baseline screenshot,
 capture mode now presents a deterministic noon/clear view.
+
+## Four maps • 2026-12-29
+
+Godot 4.7.2 Fedora, GL Compatibility. Test profiles used temporary XDG data
+directories. Headless editor validation succeeded outside the sandbox.
+The editor ignored the nested Hatirjheel project. The restricted sandbox had
+blocked the editor's TCP listener during an earlier scan.
+
+All 11 headless tests returned zero with no script errors. These covered
+driving smoke, expanded maps, map collisions, map loading, multimap
+integration, overhaul state, road/ramp stability, save recovery, trees,
+vehicle regression and vegetation. The missing-map and corrupt-profile
+warnings were deliberate. The route test found no water at 21,956 Tideway
+and 128,355 Liberty road samples. An independent spatial audit found no
+tree, lamp or building intersections with centre lines buffered by half the
+supplied road width plus 0.25 m.
+
+The GPU runs included capture_bugfix_screenshots, vehicle_cockpit_capture,
+vehicle_physics_diagnostics and map_collision_test, all with exit code zero.
+The legacy capture scripts ran in a temporary project copy to preserve earlier
+evidence. A desktop run observed 1,800 settled physics ticks on each map with
+peak absolute vertical speeds below 0.00003 m/s, ran the shared controls
+and captured the four camera modes across the drive. It was interrupted
+during subsequent cycling. Earlier concurrent runs reported X11 pointer
+contention. An intermittent engine self-list diagnostic during switching
+did not recur in the final five-cycle run after deferred disposal.
+
+The final rendered cycles and separate restart both returned zero. Fullscreen
+was toggled, and the window reported 1280×720, 1366×768, 1600×900 and
+1920×1080. The restored Liberty position was (5138.75, 0.723383, 3848.75).
+QA rechecked the corrected Hatirjheel deck with the cockpit and chase cameras.
+
+Run from the repo root with both packages installed. These tests can write
+profiles, so use disposable data directories. The restart uses the same
+directory as the preceding graphical test.
+
+```sh
+for test in tests/*test.gd; do
+  XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 60 --script "$test" || exit 1
+done
+export XDG_DATA_HOME="$(mktemp -d)"
+godot --path . --script tests/rendered_maps.gd -- --map=port_aster --cycles --no-mouse-grab
+godot --path . --script tests/rendered_maps.gd -- --restore --no-mouse-grab
+XDG_DATA_HOME="$(mktemp -d)" godot --path . --fixed-fps 60 --script tests/map_collision_test.gd -- --no-mouse-grab
+XDG_DATA_HOME="$(mktemp -d)" godot --path . --script tests/map_endurance.gd -- --no-mouse-grab
+```
+
+Omit `--cycles` to exercise the full stationary, camera and driving phases.
