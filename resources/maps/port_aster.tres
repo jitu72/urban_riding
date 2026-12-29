@@ -14,3 +14,6 @@ environment_type = "PROCEDURAL CITY"
 spawn_names = PackedStringArray("Central Heights")
 capture_filename = "urban_riding_port_aster.png"
 atlas_path = "res://assets/maps/port_aster.svg"
+has_ferris_wheel = true
+wheel_position = Vector3(-210, -0.1, 427)
+wheel_yaw_degrees = 0.0

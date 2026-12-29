@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased • Waterfront Ferris wheel
+
+- Added a reusable procedural `scenes/landmarks/FerrisWheel.tscn` with
+  configurable radius, cabin count, revolution period, night LEDs and LOD
+  distance; driven by shared materials, MultiMesh batches and delta animation.
+- Added 90-second rotation, counter-rotated upright cabins (20 by default),
+  structural collisions, cast shadows, two-tier distance LOD, and automatic
+  colourful LED illumination at night.
+- Placed the landmark on Port Aster, Hatirjheel Dhaka, Tideway Keys and
+  Liberty City waterfront/recreational sites without obstructing roads or
+  buildings; moved Liberty City from a dense industrial lot to Little Bay.
+- Added `tests/ferris_wheel_test.gd` covering rotation, cabin orientation,
+  placement, collisions, lighting, LOD, custom exports, rendered day/night
+  screenshots and frame cost; documented in `docs/FERRIS_WHEEL.md`.
+
 ## Unreleased • Four-map integration
 
 - Added verified local imports for Tideway Keys and Liberty City and shared streamed scenery.

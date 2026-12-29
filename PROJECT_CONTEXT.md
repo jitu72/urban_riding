@@ -24,6 +24,10 @@ The game uses GL Compatibility to support integrated graphics.
 - A shared `MapWorld` interface and `MapDefinition` resources support runtime
   map selection. Port Aster retains its legacy profile; Hatirjheel has a
   separate profile path and visible OSM attribution.
+- A reusable procedural waterfront Ferris wheel (`scenes/landmarks/FerrisWheel.tscn`)
+  is placed on all four maps with 90-second delta rotation, upright counter-rotated
+  cabins, structural collision, two-tier LOD, shared MultiMesh batches and
+  automatic animated night LEDs. See `docs/FERRIS_WHEEL.md`.
 - Hatirjheel imports 2,014 road polylines, 38,237 building outline pieces,
   water/park geometry, lamps, trees, a map atlas, and a water-boundary mask.
   Bridge-tagged roads have inferred smooth elevation profiles and matching

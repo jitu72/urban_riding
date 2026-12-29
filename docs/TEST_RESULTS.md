@@ -2,7 +2,46 @@
 
 ## Automated checks
 
-Latest completed run on 2026-12-28:
+### Waterfront Ferris wheel (2026-12-29)
+
+```text
+godot --headless --path . --script res://tests/ferris_wheel_test.gd
+PASS: 90 s revolution, half/full turn, upright cabins, 20 gondolas,
+      footprint/sweep clearance, deck collision, water corners,
+      night LEDs at 19/22/5 and off at 12/17/7, LOD distances,
+      MultiMesh batching, custom exports on all four maps
+
+godot --path . --script res://tests/ferris_wheel_test.gd
+PASS: actual MultiMesh instance counter-rotation and rendered day/night
+      captures on all four maps; 8 screenshots written to
+      artifacts/screenshots/ferris_wheel/
+      1600x900: +13 draw calls with wheel visible; 16.62-16.92 ms/frame
+      (AMD Radeon integrated GPU, Mesa 26.3.2 GL Compatibility)
+```
+
+The rendered check moves the vehicle to a nearby road viewpoint with a clear
+line of sight to the wheel. Liberty City's original dense industrial site was
+rejected during visual review and relocated to the Little Bay waterfront.
+`bash tests/run_regression_suite.sh` passed all eight core scripts afterwards,
+including map switching and vehicle physics.
+
+### Core regression baseline
+
+Latest completed core-suite run on 2026-12-29:
+
+```text
+bash tests/run_regression_suite.sh
+PASS: overhaul_state_regression_test.gd
+PASS: multimap_integration_test.gd
+PASS: save_recovery_test.gd
+PASS: vehicle_regression_test.gd
+PASS: road_ramp_stability_test.gd
+PASS: driving_smoke_test.gd (358 road segments; 9.7 m/s peak)
+PASS: world_vegetation_test.gd
+PASS: tree_collision_test.gd
+```
+
+Earlier completed run on 2026-12-28:
 
 ```text
 godot --headless --path . --script res://tests/driving_smoke_test.gd

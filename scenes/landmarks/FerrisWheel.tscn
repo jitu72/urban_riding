@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/landmarks/ferris_wheel.gd" id="1"]
+
+[node name="FerrisWheel" type="Node3D"]
+script = ExtResource("1")
+radius = 16.0
+cabin_count = 20
+period_seconds = 90.0
+lights_enabled = true
+led_energy = 2.5
+night_starts_at = 18.5
+night_ends_at = 6.0
+detail_lod_distance = 300.0

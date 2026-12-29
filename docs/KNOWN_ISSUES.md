@@ -25,6 +25,7 @@ NOT STARTED.
 | MAP-004 | PARTIALLY IMPLEMENTED | Tea stall, Bangla signs, local vehicle props, static pedestrians, fountain, and animated water-taxi shuttle exist. Bengali glyph shaping and final placement need rendered review. |
 | MAP-005 | PARTIALLY IMPLEMENTED | One CNG, cycle rickshaw, and bus move on selected road segments with left-hand lane offsets. No intersections, collision/avoidance, signals, pedestrian navigation, GPS, or audio. |
 | MAP-006 | PARTIALLY VERIFIED; QUALITY/PERFORMANCE OPEN | Both maps have rendered gameplay captures; Hatirjheel streetscape remains visually sparse. Night/rain review and repeatable local-GPU profiling remain open. |
+| FW-001 | COMPLETE AND VERIFIED | Procedural animated Ferris wheel on all four maps: 90 s rotation, upright cabins, collisions, shadows, 2-tier LOD, night LEDs, shared MultiMesh materials; headless and rendered day/night checks pass (`tests/ferris_wheel_test.gd`). Cabin boarding/interaction and sound are not implemented. |
 
 Baseline test details and exact environment are in `OVERHAUL_AUDIT.md`.
 Update this table when an issue is fixed and its focused regression passes.

@@ -67,6 +67,26 @@ regression in a side-street capture and was reverted. Dense-building
 optimization remains open; do not reapply the trial without repeatable
 multi-location measurements.
 
+## Waterfront Ferris wheel (2026-12-29)
+
+`tests/ferris_wheel_test.gd` compares 60-frame rendered samples with the wheel
+hidden and visible from a road viewpoint on each map at 1600x900 (AMD Radeon
+integrated GPU, Godot 4.7.2, Mesa 26.3.2 GL Compatibility):
+
+| Map | Draw calls hidden → visible | ms/frame with wheel |
+| --- | ---: | ---: |
+| Port Aster | 877 → 890 | 16.64 |
+| Hatirjheel, Dhaka | 311 → 324 | 16.65 |
+| Liberty City | 306 → 319 | 16.92 |
+| Tideway Keys | 306 → 319 | 16.67 |
+
+The wheel adds 13 draw calls (seven MultiMesh batches, hub, two non-shadowing
+night omni lights, plus shadow passes) and no measurable frame-time increase on
+this 60 Hz-limited display. Seven `MultiMesh` batches share one
+`StandardMaterial3D` plus one unshaded LED shader; fine truss/railing detail
+culls past 300 m while main structure stays visible at distance. These are
+single-location samples, not a guarantee across all hardware or views.
+
 ## Follow-up
 
 Measure startup time and steady-state frame pacing separately, repeat runs in

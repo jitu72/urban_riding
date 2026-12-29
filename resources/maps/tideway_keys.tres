@@ -20,3 +20,6 @@ atlas_path = "res://assets/maps/tideway_keys/atlas.png"
 data_sha256 = "f1b74de39273e4fc080b4fa5fd59f05128e9d43011c37100c52e4a34a03a4781"
 atlas_sha256 = "5b19100003f6145a27e20e3d19c7cb1790be1250203afe700e67679b9975c2b2"
 water_sha256 = "d471f6c35b2732a1aa6c24733bca01f7ec9d1b38083bc27e25b3c2e01d1e46e7"
+has_ferris_wheel = true
+wheel_position = Vector3(60, 0, -876)
+wheel_yaw_degrees = 0.0

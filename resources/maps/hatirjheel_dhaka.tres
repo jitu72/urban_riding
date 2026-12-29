@@ -17,3 +17,6 @@ map_data_path = "res://assets/maps/hatirjheel/dhaka.json"
 water_mask_path = "res://assets/maps/hatirjheel/lake.png"
 spawn_names = PackedStringArray("Hatirjheel Link Road", "Tejgaon Link Road", "Farmgate", "Kawran Bazar", "Amphitheatre approach", "Rampura", "Banasree")
 capture_filename = "urban_riding_hatirjheel_dhaka.png"
+has_ferris_wheel = true
+wheel_position = Vector3(-452, 0, -1788)
+wheel_yaw_degrees = 0.0
